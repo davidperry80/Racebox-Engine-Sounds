@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Ride Engine</title>
+<script>try{if(JSON.parse(localStorage.getItem('rideEngine')||'{}').dark)document.documentElement.classList.add('dark');}catch(e){}</script>
 <style>
-:root{--paper:#e9e6dc;--ink:#171714;--dim:#625f54;--line:#bdb8a8;--panel:#f5f3ec;--red:#c8321b;--green:#23683c}
+:root{--paper:#e9e6dc;--ink:#171714;--dim:#625f54;--line:#bdb8a8;--panel:#f5f3ec;--red:#c8321b;--green:#23683c;--bad:#a11f0b}
+html{color-scheme:light;background:var(--paper)}html.dark{color-scheme:dark;--paper:#141412;--ink:#eceadf;--dim:#aaa697;--line:#4a473d;--panel:#22211d;--red:#d8452c;--green:#7cc795;--bad:#ff8d78}
+a{color:inherit}#theme{display:grid;place-items:center;flex:none;width:44px;padding:0!important}#theme svg{width:22px;height:22px;fill:currentColor}#theme .sun,.dark #theme .moon{display:none}.dark #theme .sun{display:block}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:520px;margin:0 auto;padding:12px 16px 40px}
-#ver{display:flex;gap:12px;align-items:center;margin:0 0 8px;font-size:16px}#ver b{font-size:20px;margin-left:auto}#ver button{min-height:44px;padding:4px 12px;font-size:15px}#updated{margin:-6px 0 10px;color:var(--dim);font-size:14px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
+#ver{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:16px}#ver b{font-size:20px;margin-left:auto}#ver button{min-height:44px;padding:4px 12px;font-size:15px}#updated{margin:-6px 0 10px;color:var(--dim);font-size:14px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
 #dial{display:block;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/.8}
 button,select,input{font:inherit;color:inherit}
 button{border:1.5px solid var(--ink);background:transparent;border-radius:8px;min-height:48px;padding:8px 14px;font-weight:600;cursor:pointer}
@@ -21,7 +24,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .primary.on{background:var(--red);border-color:var(--red);color:#fff}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #status{margin:12px 0 0;color:var(--dim);font-size:15px}
-#status:empty{display:none}#status.bad{color:#a11f0b}#status.good{color:var(--green)}
+#status:empty{display:none}#status.bad{color:var(--bad)}#status.good{color:var(--green)}
 section{margin-top:22px;border-top:1.5px solid var(--ink);padding-top:12px}
 h2{font-size:17px;margin:0 0 10px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 4px;font-size:15px;line-height:1.2}.seg button+button{border-left:1.5px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.seg button:focus-visible{outline-offset:-4px}
@@ -52,6 +55,8 @@ summary:focus-visible{outline:3px solid #2868b8;outline-offset:-3px}
 #bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1.5px solid var(--ink)}#bar[hidden]{display:none}#barS{grid-column:1/-1;grid-row:1;font-size:15px;font-variant-numeric:tabular-nums}
 body.recording main{padding-bottom:150px}
 p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
+.three{grid-template-columns:1fr 1fr 1fr;gap:8px}.three button{padding:6px 4px;font-size:15px;line-height:1.2;min-height:56px}p.n:empty{display:none}
+#ask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px}#ask>div{background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:18px;width:100%;max-width:400px;max-height:100%;overflow:auto}#askB p{margin:0 0 12px;font-size:15px}#askB .warn{color:var(--bad);font-weight:600}#ask h2{font-size:19px}
 #lockB{width:100%;margin-top:10px}
 #plock{position:fixed;inset:0;z-index:99;background:#000;color:#8f8a7c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:34px;padding:24px;text-align:center}#plock[hidden]{display:none}
 #plock p{margin:0;max-width:19em}#slide{position:relative;width:min(300px,82vw);height:64px;border:1.5px solid #4c483e;border-radius:32px;line-height:61px;padding-left:44px;box-sizing:border-box}
@@ -59,7 +64,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 </style>
 </head>
 <body><main>
-<header id="ver"><span>Ride Engine</span><b id="verN"></b><button id="reload">Refresh</button></header>
+<header id="ver"><span>Ride Engine</span><b id="verN"></b><button id="theme" aria-label="Dark mode" aria-pressed="false" title="Switch between light and dark"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM11 1h2v4h-2ZM11 19h2v4h-2ZM1 11h4v2H1ZM19 11h4v2h-4ZM3.5 4.9l1.4-1.4 2.8 2.8-1.4 1.4ZM16.3 17.7l1.4-1.4 2.8 2.8-1.4 1.4ZM3.5 19.1l2.8-2.8 1.4 1.4-2.8 2.8ZM16.3 6.3l2.8-2.8 1.4 1.4-2.8 2.8Z"/></svg></button><button id="reload">Refresh</button></header>
 <p id="updated"></p>
 <button id="upd" class="primary" hidden></button>
 <canvas id="dial" role="img" aria-label="Rev counter, gear and speed"></canvas>
@@ -80,29 +85,23 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <dl><dt>GPS lock</dt><dd id="gFix">–</dd><dt>Position error</dt><dd id="gH">–</dd><dt>Acceleration</dt><dd id="gA">–</dd><dt>Heading</dt><dd id="gHd">–</dd><dt>Altitude</dt><dd id="gAlt">–</dd><dt>Slope</dt><dd id="gSl">–</dd><dt>Position</dt><dd id="gPos">–</dd></dl></div>
 </details>
 
-<section><h2>Record ride</h2>
- <button id="rbRec" style="width:100%" disabled>Record ride on RaceBox</button>
- <p class="n" id="rbS" role="status">Connect a RaceBox Mini S to record a ride for the RaceBox app.</p>
- <details class="more"><summary>About ride recording</summary><div>
- <p class="n" style="margin-top:0">The ride is saved in the RaceBox itself. Afterwards, press Disconnect here, then open the RaceBox app and download it.</p>
- <p class="n">It pauses if you stay below 5 km/h or lose GPS for 30 seconds, and carries on when you move again. If you disconnect without stopping, the RaceBox keeps recording.</p>
- <p class="n">This app never erases anything. When the memory is full, download your rides and clear it in the RaceBox app.</p></div></details>
-</section>
-
-<section><h2>Test recording</h2>
- <div class="row"><button id="rec" disabled>Record</button><button id="cmp" disabled>Record both</button></div>
- <p class="n" id="recS" role="status">Connect the RaceBox or use the iPhone to record a test.</p>
+<section><h2>Record</h2>
+ <div class="row three"><button id="rbRec" disabled>Record on RaceBox</button><button id="rec" disabled>Record</button><button id="cmp" disabled>Record both</button></div>
+ <p class="n" id="recS" role="status">Connect the RaceBox or use the iPhone to record.</p>
+ <p class="n" id="rbS" role="status"></p>
  <div class="row" id="outB" style="margin-top:10px" hidden><button id="exp">Export file</button><button id="copy">Copy as text</button></div>
  <details class="more"><summary>About recording</summary><div>
- <p class="n" style="margin-top:0">Record both saves the RaceBox and iPhone side by side, for comparing them.</p>
- <p class="n">Before riding with the iPhone in your pocket, press Lock screen for pocket. Without it, stray touches can press buttons, and scrolling pauses the motion and GPS data.</p>
- <p class="n">Recordings hold speed, motion and engine data. Your map position is left out.</p></div></details>
+ <p class="n" style="margin-top:0"><b>Record on RaceBox</b> saves the ride in the RaceBox itself. Afterwards, press Disconnect here, then open the RaceBox app and download it. If you disconnect without stopping, the RaceBox keeps recording. This app never erases anything, so when the memory is full, download your rides and clear it in the RaceBox app.</p>
+ <p class="n"><b>Record</b> and <b>Record both</b> are test recordings kept in this app, for tuning the engine response. Export them before you close the page.</p>
+ <p class="n">Before riding with the iPhone in your pocket, press Lock screen for pocket. Without it, stray touches can press buttons, and scrolling pauses the motion and GPS data.</p></div></details>
 </section>
 
 <section><h2>Sound</h2>
  <select id="engine" aria-label="Engine sound"></select>
- <div class="seg" id="part" role="group" aria-label="Which part of the sound to play"><button data-p="1"></button><button data-p="2"></button><button data-p="0">Both</button></div>
- <label class="s" style="margin-top:16px">Volume<output id="volO"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
+ <div class="seg" id="part" role="group" aria-label="Which part of the sound to play"><button data-p="-100"></button><button data-p="0">Both</button><button data-p="100"></button></div>
+ <label class="s" style="margin-top:14px">Balance<output id="balO"></output><input type="range" id="bal" min="-100" max="100" step="5"><small id="balN"></small></label>
+ <label class="s"><span id="hcutT"></span><output id="hcutO"></output><input type="range" id="hcut" min="0" max="100" step="5"><small id="hcutN"></small></label>
+ <label class="s">Volume<output id="volO"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
  <details class="more" id="modD"><summary>Modify the engine</summary><div>
  <label class="s" style="gap:4px 0">Exhaust<select id="exh" style="grid-column:1/-1;margin:0"></select></label>
  <label class="s">Cylinder size<output id="sizeO"></output><input type="range" id="size" min="50" max="180" step="5"><small>Bigger is deeper and slower to breathe. Smaller is sharper.</small></label>
@@ -121,10 +120,11 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <select id="vehicle" aria-label="Vehicle"><option value="board">Electric skateboard</option><option value="bike">Electric bicycle</option></select>
  <label class="s">Top speed<output id="vmaxO"></output><input type="range" id="vmax" min="3" max="100" step="1"><small>The highest gear reaches the redline at this speed. At 20 km/h or below, the app evens out your footsteps to suit walking and jogging.</small></label>
  <div class="row" style="margin:-4px 0 12px"><button id="vm" aria-label="Lower top speed by 1">− 1 km/h</button><button id="vp" aria-label="Raise top speed by 1">+ 1 km/h</button></div>
+ <label class="s">Speed limit warning<output id="limO"></output><input type="range" id="lim" min="0" max="50" step="1" value="0"><small id="limN"></small></label>
  <button id="walk" style="width:100%;margin-bottom:18px"></button>
- <label class="s">Gears<output id="gearsO"></output><input type="range" id="gears" min="1" max="8" step="1"><small>Saved separately for each sound.</small></label>
+ <label class="s">Gears<output id="gearsO"></output><input type="range" id="gears" min="1" max="10" step="1"><small id="gearsN"></small></label>
  <details class="more"><summary>Fine-tune the response</summary><div>
- <label class="s">Throttle sensitivity<output id="sensO"></output><input type="range" id="sens" min="1" max="10" step="1"><small>Higher means gentle acceleration sounds like full throttle.</small></label>
+ <label class="s">Throttle sensitivity<output id="sensO"></output><input type="range" id="sens" min="0" max="10" step="1"><small>0 is the gentlest: the engine works hard only when you accelerate hard. 10 is the strongest: even gentle acceleration sounds like full throttle.</small></label>
  <label class="s">Gear hold<output id="holdO"></output><input type="range" id="hold" min="1" max="10" step="1"><small>Higher holds each gear longer before shifting up.</small></label>
  <label class="s">Smoothness<output id="smoothO"></output><input type="range" id="smooth" min="1" max="10" step="1"><small>Lower reacts faster. Higher is steadier. Mostly affects walking and jogging.</small></label>
  <label class="c"><input type="checkbox" id="hills">Add load on hills</label></div></details>
@@ -139,6 +139,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 </section>
 </main>
 <div id="plock" hidden role="dialog" aria-label="Pocket lock"><p id="plT"></p><div id="slide">Slide to unlock<div id="knob"></div></div></div>
+<div id="ask" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askB"><h2 id="askT"></h2><div id="askB"></div><div class="row"><button id="askNo">Cancel</button><button id="askOk" class="primary">OK</button></div></div></div>
 <div id="bar" hidden><button id="barMark">Mark bad moment</button><span id="barS"></span><button id="barStop" class="primary on">Stop recording</button></div>
 
 <!-- The four exhaust responses in IR below are trimmed from the engine-sim project, https://github.com/ange-yaghi/engine-sim, under this licence:
@@ -176,10 +177,15 @@ const ENGINES={
  electric:{name:'Electric supercar',kind:'ev',idle:0,red:16000,gears:1,pole:3,slot:18,gear:[23,8.3],pwm:10000,ir:.25,size:1,inertia:.04,mix:[1,1]},
  edirt:{name:'Electric dirt bike',kind:'ev',idle:0,red:9000,gears:1,pole:5,slot:12,gear:[13,3.4],pwm:7000,ir:.6,size:.5,chain:1,inertia:.035,mix:[1,1]},
  retro:{name:'Retro flying car',kind:'retro',idle:0,red:6000,gears:1,f0:210,f1:620,r0:8,r1:21,air:.06,inertia:.06,mix:[1,1]},
- future:{name:'Future Flying Car',kind:'future',idle:0,red:6000,gears:1,inertia:.075,mix:[1,1]}
+ future:{name:'Future Flying Car',kind:'future',idle:0,red:6000,gears:1,inertia:.075,mix:[1,1]},
+ rocket:{name:'Rocket',kind:'fx',fx:'rocket',lv:.85,parts:['Roar','Crackle and wind'],idle:0,red:6000,gears:1,inertia:.09,mix:[1,1]},
+ steam:{name:'Steam train',kind:'fx',fx:'steam',lv:1,parts:['Steam and whistle','Wheels and rods'],idle:0,red:6000,gears:1,inertia:.09,mix:[1,1]},
+ train:{name:'Diesel train',kind:'fx',fx:'train',lv:.8,parts:['Engine and horn','Wheels on track'],idle:0,red:6000,gears:1,inertia:.09,mix:[1,1]},
+ ship:{name:'Spaceship',kind:'fx',fx:'ship',lv:1.25,parts:['Drive core','Energy field'],idle:0,red:6000,gears:1,inertia:.08,mix:[1,1]},
+ horse:{name:'Horse',kind:'fx',fx:'horse',lv:.72,parts:['Hooves','Breath and tack'],idle:0,red:6000,gears:1,inertia:.08,mix:[1,1]}
 };
 // names of the two halves of each sound
-const PARTS=k=>k==='ice'?['Engine and intake','Exhaust']:k==='ev'?['Motor','Gears and tyres']:k==='future'?['Chirps','Hum']:['Rotor','Air'];
+const PARTS=(k,e)=>e&&e.parts?e.parts:k==='ice'?['Engine and intake','Exhaust']:k==='ev'?['Motor','Gears and tyres']:k==='future'?['Chirps','Hum']:['Rotor','Air'];
 
 // modifiers change the machine, and the sound follows. size: cylinder size. lump: how uneven it runs. ex: exhaust 0 quiet to 3 straight through
 const EXH=['Quiet','Road','Sport','Straight pipe'];
@@ -192,11 +198,11 @@ const modify=(s,m)=>{if(s.kind!=='ice')return s;const k=m.size||1,L=Math.pow(k,.
  The pressure waves travel up and down the intake and exhaust pipes, bounce at each junction and push back on the valves.
  What leaves the intake mouth and the tailpipe is the sound. */
 class EngineDSP{
- constructor(sr,engines){this.sr=sr;this.E=engines;this.tg={rpm:0,thr:0,on:0,vol:.5,pop:.5,over:0,cut:0,crank:0,spool:0,boost:0,bov:0,rough:0,baro:1,egt:.3,a:1,b:1};
-  this.c={spool:0,boost:0,bov:0,rpm:0,thr:0,on:0,vol:.5,a:1,b:1,egt:.3,rough:0,baro:1};this.seed=12345;this.ping=0;this.pp=0;this.live=this.quiet=this.stale=this.back=0;this.r1=this.h1=0;this.lev=.1;this.lv2=.1;this.m={};this.id='v8';this.set('v8');}
+ constructor(sr,engines){this.sr=sr;this.E=engines;this.tg={rpm:0,thr:0,on:0,vol:.5,pop:.5,over:0,cut:0,crank:0,spool:0,boost:0,bov:0,rough:0,baro:1,egt:.3,a:1,b:1,w:1};
+  this.c={spool:0,boost:0,bov:0,rpm:0,thr:0,on:0,vol:.5,a:1,b:1,w:1,egt:.3,rough:0,baro:1};this.seed=12345;this.ping=0;this.pp=0;this.live=this.quiet=this.stale=this.back=0;this.r1=this.h1=0;this.lev=.1;this.lv2=.1;this.m={};this.id='v8';this.set('v8');}
  rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x;return x/2147483648;}
  gs(){return(this.rnd()+this.rnd()+this.rnd())*.95;}
- set(id){const s=modify(this.E[id],this.m);this.id=id;this.s=s;this.fade=0;this.i=0;this.ph=new Float64Array(16);this.z=new Float64Array(40);
+ set(id){const s=modify(this.E[id],this.m);this.id=id;this.s=s;this.fade=0;this.i=0;this.ph=new Float64Array(16);this.z=new Float64Array(40);this.x={t:0};
   if(s.kind!=='ice')return;
   this.burn=null;this.ej=null;this.Zr=0;this.trim=1;this.mapA=.5;this.map=.5;this.nt=this.nu=this.ni=this.qm=this.clus=this.gs2=0;this.f=null;
   const N=s.fires.length,D=2048;this.N=N;this.cyc=0;this.deg=s.two?360:720;
@@ -334,6 +340,81 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
   // faint hiss of the recording, cut off above 4.7 kHz as in an old broadcast
   z[16]+=(nz-z[16])*.35;z[17]+=(z[16]-z[17])*.06;b+=(z[16]-z[17])*.034*Math.min(1,R*2);
   this.oa=a;this.om=0;this.ob=b;}
+ // helpers for the sounds that are not engines: a one-pole low-pass and a resonant band-pass, with their memory in z
+ lp(i,x,f){const z=this.z;return z[i]+=(x-z[i])*Math.min(1,6.2832*f/this.sr);}
+ bp(i,x,f,q){const z=this.z,k=Math.min(.9,6.2832*f/this.sr);z[i]+=k*z[i+1];z[i+1]+=k*(x-z[i]-z[i+1]/q);return z[i+1];}
+ // t: seconds since this sound started, for the ignition, whistle, horn or whinny
+ fx(){const s=this.s,rf=Math.max(0,Math.min(1.05,this.c.rpm/s.red));this.x.t+=1/this.sr;this.om=0;this[s.fx](rf,this.c.thr,this.x.t,this.x,1/this.sr,6.2831853);}
+ rocket(rf,thr,t,x,dt,TP){const n=this.rnd(),n2=this.rnd(),P=this.ph;
+  const want=t<.55?.05:Math.min(1,.2+.5*rf+.45*thr)+.7*Math.exp(-(t-.55)*2.2);x.p=(x.p||0)+(want-(x.p||0))*dt*(want>(x.p||0)?14:4);const p=x.p;
+  // roar: noise from the plume, deeper and wider as the thrust builds, tearing slowly like fabric
+  const w=this.lp(0,n2,7),fl=1+w*16,br=this.lp(1,n,60+150*p),mid=this.bp(4,n,170+190*p,.8),hi=this.lp(3,n2,900+3200*p)-this.lp(2,n2,500);
+  let a=(br*9.5+mid*1.5*fl+hi*.34*fl*p)*p*.5;
+  // turbopump spinning up, buried in the roar
+  P[0]=(P[0]+(700+1500*Math.min(1,p))*dt*Math.min(1,t/.6))%1;a+=(Math.sin(TP*P[0])+.4*Math.sin(TP*2*P[0]))*.010*Math.min(1,t*2);
+  // crackle: steep little shock waves, in bunches
+  if((this.rnd()+1)*.5<(18+190*p*p)*(1+w*14)*dt){const u=(this.rnd()+1)*.5;x.c=(x.c||0)+(.3+1.6*u*u*u)*p;}
+  x.c=(x.c||0)*(1-dt*650);const cr=x.c-this.lp(6,x.c,230);
+  this.oa=a;this.ob=cr*.62+(this.lp(7,n,2600)-this.lp(8,n,700))*(.06+.5*rf*rf)*(1+w*8)*.5;}
+ steam(rf,thr,t,x,dt,TP){const n=this.rnd(),n2=this.rnd(),P=this.ph,z=this.z;
+  // two cylinders, both ends: four chuffs to each turn of the wheels
+  const rate=15*Math.pow(rf,.9);x.w=(x.w||0)+rate*dt;x.e=(x.e||0);
+  if(x.w>=1){x.w-=1;x.k=((x.k||0)+1)&3;x.h=[1,.8,.94,.74][x.k]*(1+.08*this.rnd())*(.30+.75*Math.min(1,thr*1.3));x.q=1;x.r=[1,.93,1.05,.97][x.k];if(x.k===1||x.k===3)x.m=(x.m||0)+.5+.5*rf;}
+  x.q=(x.q||0)*(1-dt/Math.max(.030,Math.min(.115,.42/(rate+.1))));x.e+=(x.q*(x.h||0)-x.e)*dt*170;const r=x.r||1,e=x.e;
+  let a=(this.bp(0,n,230*r+90*rf,1.1)*1.25+this.bp(2,n,620*r+300*thr,1.2)*.75+(this.lp(4,n2,3800)-this.lp(5,n2,900))*.42+this.lp(6,n,110)*4.2)*e*1.45;
+  // chimney draught and safety valve
+  a+=(this.lp(7,n2,5200)-this.lp(8,n2,1500))*(.030+.02*thr);
+  // whistle: a chord blown on steam, sliding up to pitch
+  if(t<1.75){const g=Math.min(1,t/.09)*Math.min(1,Math.max(0,(1.7-t)/.28))*(t>.36&&t<.5?.12:1),b=(1-.10*Math.exp(-t*16))*(1+.004*Math.sin(TP*5.5*t))*(t>1.45?1-(t-1.45)*.28:1);x.g=(x.g||0)+(g-(x.g||0))*dt*90;let y=0;const F=[349,440,523,659];for(let i=0;i<4;i++){P[i]=(P[i]+F[i]*b*dt)%1;y+=Math.sin(TP*P[i])+.22*Math.sin(TP*2*P[i])+.1*Math.sin(TP*3*P[i]);}
+   a+=x.g*(y*.075+(this.bp(9,n,900,2)*.2+n2*.035));}
+  // rods and rail: clanks from the side rods, joints in the track, and the air pump panting when it stands still
+  x.m=(x.m||0)*(1-dt*70);x.j=(x.j||0)+rate/4*.42*dt;if(x.j>=1)x.j-=1;const jd=x.j<.13?0:1;if(jd!==x.jd){x.jd=jd;x.b=.9*Math.min(1,.35+rf);}x.b=(x.b||0)*(1-dt*45);
+  x.u=(x.u||0)+dt*1.5*(1-.7*Math.min(1,rf*6));if(x.u>=1)x.u-=1;const pump=x.u<.32?Math.sin(Math.PI*x.u/.32):0;
+  this.ob=this.bp(11,x.m*n,1450,9)*.4+this.bp(13,x.m*n2,2350,11)*.2+this.bp(15,x.b*n,150,2.2)*1.2+this.lp(17,n,300+500*rf)*rf*.6+(this.lp(18,n2,2600)-this.lp(19,n2,800))*pump*.17*(1-.8*Math.min(1,rf*5));
+  this.oa=a;}
+ train(rf,thr,t,x,dt,TP){const n=this.rnd(),n2=this.rnd(),P=this.ph;
+  // a big slow diesel turning a generator: it answers the throttle, not the wheels, and takes its time
+  const want=t<.1?.1:.33+.67*Math.min(1,.85*thr+.42*rf);x.r=(x.r||.12)+(want-(x.r||.12))*dt*1.7;const r=x.r;
+  P[0]+=r*15*dt*12;if(P[0]>=12)P[0]-=12;const k=P[0]|0,f=P[0]-k;if(k!==x.k){x.k=k;x.a=[1,.72,.9,.66,1.06,.78,.86,.7,.98,.62,.92,.8][k]*(1+.1*this.rnd());}
+  const pl=Math.exp(-f*5.5)*(1-Math.exp(-f*40))*(x.a||1)*(.55+.6*thr);
+  let a=this.bp(0,pl,82,1.6)*1.5+this.bp(2,pl,215,2)*1.1+this.bp(4,pl+n*pl*.5,520,1.6)*.75+this.bp(6,n*pl,1300,1.2)*.35;
+  P[1]=(P[1]+(500+2300*r)*dt)%1;a+=(Math.sin(TP*P[1])*.012+(this.lp(8,n2,1900)-this.lp(9,n2,500))*.10)*r*(.4+.6*thr); // turbo and cooling fans
+  // traction motors sing as it pulls away
+  P[2]=(P[2]+(60+640*rf)*dt)%1;a+=(Math.sin(TP*P[2])+.5*Math.sin(TP*3*P[2]))*.045*Math.min(1,rf*6)*(.25+.75*thr)*(1-.6*rf);
+  if(t<1.9){const g=(t<.32?1:t<.5?0:t<1.6?1:0),F=[311,370,415,494,622];x.g=(x.g||0)+(g-(x.g||0))*dt*(g?38:22);let y=0;const b=.965+.035*Math.min(1,x.g*1.2);for(let i=0;i<5;i++){const q=3+i;P[q]=(P[q]+F[i]*b*dt)%1;const s=Math.sin(TP*P[q]),c=Math.cos(TP*P[q]);y+=s*(1+1.3*c+.9*(4*c*c-1)*.6+.4*c*(8*c*c-4)*.5);}a+=x.g*this.lp(10,y,2600)*.085;}
+  // wheels: two axles of one bogie, then two of the next, over every joint
+  x.j=(x.j||0)+1.75*Math.pow(rf,.85)*dt;if(x.j>=1)x.j-=1;const J=[0,.10,.34,.44];let z=0;for(let i=0;i<4;i++)if(x.j>=J[i])z=i+1;if(z!==x.z){x.z=z;x.b=[1,.8,.93,.75][z-1]*(.35+.65*Math.min(1,rf*2));x.v=1+.06*this.rnd();if(rf<.01)x.b=0;}
+  x.b=(x.b||0)*(1-dt*42);x.bb=(x.bb||0)+(x.b-(x.bb||0))*dt*900;const h=x.bb,v=x.v||1;
+  this.ob=(this.bp(11,h*n+h*.12,105*v,2.4)*1.7+this.bp(13,h*n2,640*v,4)*.75+this.bp(15,h*n,1850*v,7)*.3)*1.1+(this.lp(17,n,260+700*rf)*1.15+this.bp(18,n2,900+500*rf,3)*.10)*Math.pow(rf,1.2)*(1+this.lp(20,n,3)*12);
+  this.oa=a;}
+ ship(rf,thr,t,x,dt,TP){const n=this.rnd(),n2=this.rnd(),P=this.ph,up=Math.min(1,t/1.3),u=up*up*(3-2*up);
+  x.p=(x.p||0)+((.55*rf+.45*thr)-(x.p||0))*dt*5;const p=x.p,f=(20+28*u)*(1+1.25*rf+.12*thr);
+  // drive core: three detuned saws through a filter that opens with power, throbbing faster with speed
+  let y=0;const D=[1,1.007,1.498,2.004];for(let i=0;i<4;i++){const d=f*D[i]*dt;P[i]=(P[i]+d)%1;let q=P[i],s=2*q-1;if(q<d){const r=q/d;s-=r+r-r*r-1;}else if(q>1-d){const r=(q-1)/d;s-=r*r+r+r+1;}y+=s*(i>1?.6:1);}
+  P[4]=(P[4]+(2.2+8.5*rf)*dt)%1;const th=.68+.32*Math.sin(TP*P[4]),sw=.5+.5*Math.sin(TP*t*.13);
+  this.oa=(this.lp(0,this.bp(2,y,150+210*u+1500*p*(.7+.3*sw),2.6),3200)*.115+Math.sin(TP*P[0])*.24+Math.sin(TP*P[3])*.10)*th*(.55+.55*p)*u;
+  // energy field: glassy tones that shimmer against each other, and a rush of plasma sweeping past
+  const g=300*(1+1.5*rf)*(.35+.65*u);P[5]=(P[5]+g*dt)%1;P[6]=(P[6]+g*1.503*dt)%1;P[7]=(P[7]+g*2.76*dt)%1;P[8]=(P[8]+(5+11*rf)*dt)%1;const m=Math.sin(TP*P[8]);
+  const gl=Math.sin(TP*P[5]+2.2*(.3+p)*Math.sin(TP*P[7]))*(.6+.4*m)+Math.sin(TP*P[6]+1.2*m)*(.55-.4*m);
+  const c=420+2600*(.5+.5*Math.sin(TP*t*(.16+.0)))*(.35+.65*p)+500*rf;
+  this.ob=(gl*.062*(.6+.6*p)+this.bp(4,n,c,3.2)*.13*(.35+p)+this.bp(6,n2,c*1.63,4)*.075*(.35+p))*u;}
+ horse(rf,thr,t,x,dt,TP){const n=this.rnd(),n2=this.rnd(),P=this.ph,z=this.z;
+  // walk (four even beats), trot (two), canter (three) and gallop (four quick, then all feet in the air)
+  const G=[[0,.26,.5,.76],[0,.018,.5,.518],[0,.30,.325,.56],[0,.13,.33,.45]],A=[[.62,.5,.6,.52],[.62,.4,.58,.42],[.72,.55,.5,1],[.8,.72,.95,1]];
+  if(x.g===undefined){x.g=0;x.s=.9;x.i=3;}
+  const L=[.21,.47,.76],rate=rf<.012?0:x.g===0?.55+2.8*rf:x.g===1?1.05+1.0*rf:x.g===2?1.15+.75*rf:1.0+1.35*rf;x.s+=rate*dt;
+  if(x.s>=1){x.s-=1;x.i=-1;while(x.g<3&&rf>L[x.g]+.015)x.g++;while(x.g>0&&rf<L[x.g-1]-.015)x.g--;x.o=1;}
+  if(rate&&x.i<3&&x.s>=G[x.g][x.i+1]){x.i++;const i=x.i,v=A[x.g][i]*(1+.12*this.rnd());x.v=1+[.0,.09,-.05,.05][i]+.025*this.rnd();x.h=v;x.d=v*(x.g>1?1.25:.6);}
+  x.h=(x.h||0)*(1-dt*420);x.d=(x.d||0)*(1-dt*60);const h=x.h,v=x.v||1,hard=x.g>1?.62:1;
+  this.oa=(this.bp(0,h*(1+n*.5),690*v,5.5)*1.5+this.bp(2,h*(1+n*.4),1320*v,6)*.85*hard+this.bp(4,h*n2,2700*v,3)*.22*hard+this.bp(6,x.d*(.25+n*.8),88,1.5)*1.7+this.lp(8,n,900)*x.d*(x.g>1?.55:.12))*1.05;
+  // breath in time with the stride, a snort now and then, and the jingle of the tack
+  x.o=(x.o||0)*(1-dt*(x.g>1?6.5:5));const ef=x.g>1?.5+.5*thr:x.g===1?.22:.07;let b=(this.bp(10,n,760,1.3)*.34+this.bp(12,n2,1750,1.6)*.16)*x.o*(1-Math.exp(-(1-x.o)*18))*ef*2.6;
+  x.y=(x.y||0)+dt;if(x.y>(x.Y||5)){x.y=0;x.Y=6+3*this.rnd();}if(rf<.2&&x.y<.75&&t>3){const e=Math.sin(Math.PI*x.y/.75);b+=this.bp(14,n,420,1.4)*e*(.62+.38*Math.sin(TP*27*x.y))*.42;}
+  x.l=(x.l||0)*(1-dt*26);if(h>.3&&x.l<.2)x.l=.8;P[4]=(P[4]+4120*v*dt)%1;P[5]=(P[5]+5630*dt)%1;b+=(Math.sin(TP*P[4])+.7*Math.sin(TP*P[5]))*x.l*x.l*.016;
+  // whinny: a shaky, falling cry
+  if(t<1.7){const u=t/1.65,e=Math.min(1,t/.06)*Math.max(0,1-u)**.6*(u<1?1:0),f0=(u<.16?620+2700*u:1052-690*Math.pow((u-.16)/.84,.8))*(1+(.03+.07*u)*Math.sin(TP*(12.5-3*u)*t)+this.lp(16,n,30)*.9);P[6]=(P[6]+f0*dt)%1;let y=0;for(let k=1;k<9;k++){const q=f0*k;if(q>7000)break;const w=.12+Math.exp(-(((q-1150)/520)**2))+.65*Math.exp(-(((q-2700)/800)**2));y+=w*Math.sin(TP*k*P[6]+k*k);}
+   b+=(y*.40+this.bp(17,n,1500,1.5)*.3)*e*(.72+.28*Math.sin(TP*(12.5-3*u)*t+1));}
+  this.ob=b;}
  ret(){const s=this.s,sr=this.sr,c=this.c,P=this.ph,TP=6.2831853,rf=Math.min(1.05,c.rpm/s.red),nz=this.rnd();P[0]+=(s.r0+s.r1*rf)/sr;if(P[0]>1){P[0]-=1;this.wob=.94+.12*Math.abs(this.rnd());}
   const f=(s.f0+s.f1*rf)*(this.wob||1)*(.8+.75*P[0]);P[1]=(P[1]+TP*f/sr)%TP;P[2]=(P[2]+TP*f*1.503/sr)%TP;P[3]=(P[3]+TP*(s.f0*.5+s.f1*.3*rf)/sr)%TP;const e=Math.pow(Math.sin(Math.PI*P[0]),.6);this.z[0]+=(nz-this.z[0])*.2;
   const g=.4+.25*rf+.35*c.thr;this.oa=(Math.sin(P[1]+.6*Math.sin(P[2]))*e*.62)*g*.6;this.om=0;this.ob=(Math.sin(P[3])*.22+this.z[0]*(.1+.5*rf)*(.4+.6*e))*g;}
@@ -344,15 +425,15 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
   for(let j=0;j<n;j++){const f=this.f||(this.f=new Float64Array(12));
    if(this.next){this.fade-=kf;if(this.fade<=0){const p=this.next;this.next=null;this.set(p);c.rpm=this.r1=t.rpm;}}
    else if(this.fade<1)this.fade=Math.min(1,this.fade+kf*.4);
-   if(c.on<1e-4&&!t.on&&!this.ping){c.rpm=this.r1=t.rpm;out[j]=0;if(ox)ox[j]=0;continue;} // engine off: do no work
-   this.r1+=(t.rpm-this.r1)*kr;c.rpm+=(this.r1-c.rpm)*kr;this.h1+=(t.thr-this.h1)*kh;c.thr+=(this.h1-c.thr)*kh;c.on+=(t.on-c.on)*ks*.3;c.spool+=(t.spool-c.spool)*ks*.5;c.boost+=(t.boost-c.boost)*ks*.5;c.bov+=(t.bov-c.bov)*(t.bov>c.bov?ks:ks*.4);c.vol+=(t.vol-c.vol)*ks;c.a+=(t.a-c.a)*ks;c.b+=(t.b-c.b)*ks;c.egt+=(t.egt-c.egt)*ks*.2;c.rough+=(t.rough-c.rough)*ks;c.baro+=(t.baro-c.baro)*ks;
-   const s=this.s,rf=Math.min(1.05,c.rpm/s.red);if(s.kind==='ice')this.ice();else if(s.kind==='ev')this.ev();else if(s.kind==='future')this.fut();else this.ret();
+   if(c.on<1e-4&&!t.on&&!this.ping){c.rpm=this.r1=t.rpm;if(this.x.t)this.x={t:0};out[j]=0;if(ox)ox[j]=0;continue;} // engine off: do no work
+   this.r1+=(t.rpm-this.r1)*kr;c.rpm+=(this.r1-c.rpm)*kr;this.h1+=(t.thr-this.h1)*kh;c.thr+=(this.h1-c.thr)*kh;c.on+=(t.on-c.on)*ks*.3;c.spool+=(t.spool-c.spool)*ks*.5;c.boost+=(t.boost-c.boost)*ks*.5;c.bov+=(t.bov-c.bov)*(t.bov>c.bov?ks:ks*.4);c.vol+=(t.vol-c.vol)*ks;c.a+=(t.a-c.a)*ks;c.b+=(t.b-c.b)*ks;c.w+=(t.w-c.w)*ks;c.egt+=(t.egt-c.egt)*ks*.2;c.rough+=(t.rough-c.rough)*ks;c.baro+=(t.baro-c.baro)*ks;
+   const s=this.s,rf=Math.min(1.05,c.rpm/s.red);if(s.kind==='ice')this.ice();else if(s.kind==='ev')this.ev();else if(s.kind==='future')this.fut();else if(s.kind==='fx')this.fx();else this.ret();
    // two microphones: one at the engine, one at the tailpipe
    const m0=s.mix[0],m1=s.mix[1];let a=this.oa*m0+this.om*(s.mech||0)*.5,b=this.ob*m1;const tb=s.turbo||s.sc?this.tb:0;
    f[0]+=(a-f[0])*.002;f[1]+=(b-f[1])*.002;a-=f[0];b-=f[1];if(s.kind==='ice'){f[4]+=(b-f[4])*Math.min(.5,1600/sr);b=b*.5+f[4]*2.6;}f[2]+=(a-f[2])*.55;f[3]+=(b-f[3])*.62;this.gu=(this.gu||0)+(this.rnd()-(this.gu||0))*9e-5;const gu=1+this.gu*6;a=f[2]*c.a*gu;b=f[3]*c.b*gu;
    // recording level: quiet idle is lifted and full throttle held back, as a real camera or microphone does, but the hits stay
-   const ice=s.kind==='ice',lv=(x,l)=>{const y=x<0?-x:x;return l+(y-l)*(y>l?1/(sr*.03):1/(sr*.35));},gain=l=>s.kind==='future'?.95:(ice?.085+.075*c.thr+.04*rf:.13)/Math.pow(l+.0015,ice?.8:.35)*(ice?1.504:4.8);
-   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=s.kind==='future'?1:.5+.5/(1+Math.min(c.a,c.b));a=a*gain(this.lev)*both+tb*c.a*.62;b=b*gain(this.lv2)*both+tb*c.b*.2;
+   const ice=s.kind==='ice',lv=(x,l)=>{const y=x<0?-x:x;return l+(y-l)*(y>l?1/(sr*.03):1/(sr*.35));},gain=l=>s.kind==='fx'?s.lv:s.kind==='future'?.95:(ice?.085+.075*c.thr+.04*rf:.13)/Math.pow(l+.0015,ice?.8:.35)*(ice?1.504:4.8);
+   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=s.kind==='future'||s.kind==='fx'?1:.5+.5/(1+Math.min(c.a,c.w));a=a*gain(this.lev)*both+tb*c.a*.62;b=b*gain(this.lv2)*both+tb*c.b*.2;
    if(this.ping>0){this.pp+=TP*1800/sr;a=a*.1+Math.sin(this.pp)*this.ping*this.ping*.9;b*=.1;this.ping-=1/(sr*.03);c.pv=1;}else c.pv=0;
    if(!(a-a===0&&b-b===0)){a=b=0;this.lev=this.lv2=.1;this.gu=0;for(const k in c)if(!(c[k]-c[k]===0))c[k]=0;this.set(this.id);} // never let one bad sample silence the ride
    const g=c.vol*c.vol*2.4*this.fade*(c.pv?1:c.on);if(ox){const q=x=>x>1.2?1.2+Math.tanh((x-1.2)*.7):x<-1.2?-1.2+Math.tanh((x+1.2)*.7):x;out[j]=q(a*g);ox[j]=q(b*g);}else{const y=(a+b)*g,p=y<0?-y:y;out[j]=p<.6?y:(y<0?-1:1)*(.6+.39*Math.tanh((p-.6)/.39));}
@@ -598,7 +679,7 @@ class Drivetrain{
  constructor(){this.g=1;this.rpm=0;this.thr=0;this.hold=0;this.since=9;this.shift=0;this.over=0;this.heat=0;this.t=0;this.egt=.1;this.oil=0;this.tx=0;this.tv=0;this.lt=0;this.lim=0;this.spool=this.bst=this.bov=0;this.pt=0;this.x={};}
  res(v,o,slope){const V=VEHICLES[o.vehicle];return v>.2?V.crr*9.81+.5*1.2*V.cda*v*v/V.m+9.81*(o.hills?slope:0)+.06*Math.abs(this.x.lat||0):0;}
  avail(v,o){const am=(.74-.055*o.sens)*9.81*Math.max(.15,Math.min(1,o.vmax/25)),x=Math.min(1,v/(o.vmax/3.6));return am*(1-.45*x)+this.res(v,o,0);}
- ratios(o){const N=o.gears,sp=[1,1.9,2.7,3.4,4,4.5,5,5.5][N-1];return Array.from({length:N},(_,i)=>o.vmax/3.6*Math.pow(sp,-(1-Math.pow(i/Math.max(1,N-1),.85))*(N>1?1:0)));}
+ ratios(o){const N=o.gears,sp=[1,1.9,2.7,3.4,4,4.5,5,5.5,6,6.5][N-1];return Array.from({length:N},(_,i)=>o.vmax/3.6*Math.pow(sp,-(1-Math.pow(i/Math.max(1,N-1),.85))*(N>1?1:0)));}
  step(dt,v,a,slope,o,e,x){ // x: cornering m/s2, road roughness 0 to 1 and altitude m, from the RaceBox
   this.x=x||{};const ice=e.kind==='ice',baro=Math.exp(-Math.max(-300,Math.min(5000,this.x.alt||0))/8434);
   this.t+=dt;this.since+=dt;
@@ -607,6 +688,7 @@ class Drivetrain{
    const c=v>.2?.1+.3*Math.min(1,v/(o.vmax/3.6)):0,am=(.7-.05*o.sens)*9.81*Math.max(.15,Math.min(1,o.vmax/25)),x=Math.abs(a)<.12?0:a-Math.sign(a)*.12;
    load=x>0?c+(1-c)*Math.tanh(x/am):c*Math.max(.15,1+x/.9);}
   else load=Math.max(0,Math.min(1,(a+this.res(v,o,slope))/this.avail(v,o)));
+  if(this.x.load!==undefined)load=this.x.load;
   const brake=Math.max(0,Math.min(1,-a/4));
   this.thr+=(load-this.thr)*(1-Math.exp(-dt/(load>this.thr?(o.low?.09*o.smooth/5:.03+.014*(o.smooth||5)):(o.low?.35*o.smooth/5:.08+.02*(o.smooth||5)))));
   // demand rises at once and fades slowly, so gears are held between bursts
@@ -648,29 +730,48 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=28,UPDATED='28 December 2026, 6:09 pm';$('verN').textContent='Version '+VERSION;$('updated').textContent='Last updated '+UPDATED+' (Sydney time)';
+const VERSION=34,UPDATED='29 December 2026, 10:09 am';$('verN').textContent='Version '+VERSION;$('updated').textContent='Last updated '+UPDATED+' (Sydney time)';
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
 if(location.protocol.startsWith('http')){checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});}
-const DEF={engine:'v8',vehicle:'board',vmax:50,sens:3,sv:0,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null,ride:null,smooth:5,gpsOpen:false,part:0,exh:2,size:100,lump:0,turbo:100,lockT:null};
+const DEF={engine:'v8',vehicle:'board',vmax:50,sens:3,sv:0,hold:6,hills:true,vol:50,pop:4,lead:0,gset:null,dark:false,bal:0,hcut:0,lim:0,dir:null,ride:null,smooth:5,gpsOpen:false,exh:2,size:100,lump:0,turbo:100,lockT:null};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('rideEngine')||'{}')};}catch(e){}
-if(!ENGINES[S.engine])S.engine='v8';
+if(!ENGINES[S.engine])S.engine='v8';delete S.gears;if('part'in S){S.bal=[0,-100,100][S.part]||0;delete S.part;} // older versions stored only which button was pressed
 if(!S.sv){S.sv=18;if(!S.ride&&S.sens>3)S.sens=3;else if(S.ride&&S.ride[1]>3)S.ride[1]=3;} // one time: move saved settings to the calmer default
 const save=()=>{try{localStorage.setItem('rideEngine',JSON.stringify(S));}catch(e){}};
-const E=()=>ENGINES[S.engine],opts=()=>({vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,hills:S.hills,low:S.vmax<=20&&!!(live||ph),smooth:S.smooth,gears:S.gears[S.engine]||E().gears});
+const E=()=>ENGINES[S.engine],opts=()=>({vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,hills:S.hills,low:S.vmax<=20&&!!(live||ph),smooth:S.smooth,gears:gearsNow()});
+// 6 gears at 100 km/h, scaled down with the top speed. Electric and fantasy sounds have 1. gset is the rider's own choice, until the sound or (for petrol) the top speed changes
+const autoGears=()=>E().kind==='ice'?Math.max(1,Math.min(6,Math.round(S.vmax*6/100))):1,gearsNow=()=>S.gset||autoGears(),newTop=()=>{if(E().kind==='ice')S.gset=null;};
 const say=(t,c)=>{const s=$('status');s.textContent=t;s.className=c||'';};
 
 /* audio */
 // recorded exhaust responses (engine-sim, MIT licence, see the notice above), quiet to straight through, and the gain that evens them out
 const IR=[['UklGRnoKAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YVYKAAChvoODAYMBgwGDAYMAgwGDAYMBgwyDPIzqVo98/Xz/fP98/nz+fP98/nz+fP58/nz/fP98/3z/fP98/nz9fPh88HznfOd873z2fPl8/Hz8fP58/Xz9fP98/nz/fP98/3z/fAB9/3z/fP98/3z/fP98AH3/fP98/3z/fP58/nz/fP98/3z/fP98/3z/fP98/3wAff98/nz/fP98/3z/fP98/3z/fP98/3z+fP98/3z/fP98AH3+fP98/3z/fP98/nz/fP98/3z/fP98/3wAff98AH3/fP98/3z/fP98/3z/fP98/3z/fP58/3z/fP98/nz/fAB9/3z/fP98/3z+fP98/3z/fP58/3z/fP98/3z+fP98/nz/fP98/3z/fP98/nz+fP58/3z/fP98/3wAff98AH3/fP98/3z+fP98/3z/fP98/3z+fP98/nz/fP98/3z+fP98/nz/fP98/3z+fP98/nz8fPp89XzqfNZ8rXxcfMx76XqLecl333W4crRrxl5IS8ws3v9S0hm1z6cNoqibUpPWjMSIS4YLhX+EMoTug7CDi4Nvg0+DLYMXgwyDCIMGgwWDBYMFgwWDBIMDgwSDAoMCgwKDAoMCgwKDAoMCgwGDAYMCgwGDAYMBgwGDAYMBgwKDAoMCgwGDAoMBgwGDAoMCgwGDAoMBgwGDAYMCgwODA4MCgwODA4MCgwSDBIMDgwKDA4MDgwODA4MDgwSDBIMEgwWDB4MIgwqDDYMSgxiDHIMigyeDKoMrgy2DOINUg36DpoPGg+SDAIQRhBmEMIRjhLCE/IRBhYOFuoX1hVKGx4Yyh46H7IdliPqIkolFinCLhY2KkAyUzpdvm1Oe9KC0pCWqM6/mseyzJbeIvAXFKM8l2X/iJumO7kz3XwL1DDkXhSGdK2Y0ijrUPVo+STwDOlA8LEQeTfBTK1inWkZdpmBwY/hk7mXUZqRn+mgAa+ZsOG5zbmVtyGxJboBw+nHWck1zs3O5dE12r3eWeOZ4iHi+d1Z3mncMeEx4QXgheB94+ne2d9x3ing7eY55annheDl4y3fId+l30XdRd152cnUddX91SnbZdvh25HbGdt92KHced8V2o3aSdhN2UnWqdK9z3XGLb41ta2wGbKtr/WoVajxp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',0.011],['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',0.0065],['UklGRkgeAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YSQeAAAAABQAKwBDAF0AfwChAMQA4gD4AAwBJAFRAY4B3AEuAnICtQIKA2UDfwN5A30DnQOzA74D8gMhBAoEvQNgAzkDMgMvAzMDOQM/A10DiAOrA8MDugOfA4ADUAMhA/UCvQJqAj4CJgIQAtcBVgLFAT4DzQC+Awv+a07/fNZjDlL7T3lQmzG4ugCDAIMAgw2HOoX+hASJXo8Jlh6ci6F1pgerTa9Rsw63iLrDvcHAisMgxonIycrkzN/Ov9CG0iI7/3wuPs2knpWQzN3a99ei07nSi9QpBDbJutXT3YLhROPQ5LHm1OgL6zXtTO9R8fIUCgxc5HPy2/lQ/An9yP31/l0AygEcA1EEIh7/fMUbtMyN980IRApeBz1u/3z/fGhfGtKlx3j4CQOX/pH5UEb/fP98/3z/fP98/3zidVbS85rE8WwpE0bYUv98/3z/fP98q0sGti2VP8wqBMwO/QgnNf98/3y5JeypAIMtkc/b8f04+aX2yPMzHiBv/3z/fMdvPhqYt1XcDGL/fFxp3k9f9QCDAIMAg92L/ojTumApHXX/fDtbSAsaz4vQ2PdzM3lGLvcYt3zT6Cr/fCpY5j6l0QCDAIOa8f98OHrGP9ThKJAxr1L1pinENVQ95U0QO1I22zXPNGIyPC8MLBwpcCb5I6kheR9oHXQbnhngFzwWrhQ3E9IRfRA5DwAO2Ay4C6QKqOUbsou8gBB+Le0OEAVhBWoHBgg7B9cFbgQrAwgC+gD0//b+//0T/TT8X/uW+tn5KPmD+On3Xvfc9mb2/vWh9VD1CfXN9Jz0dPRW9EP0NvQz9Dj0RPRW9G/0jvSx9Nr0B/U59Wz1o/Xc9Rj2VvaU9tX2FPdW95b32PcY+Fr4mPjX+Bb5U/mP+cv5Bfo++nf6rPri+hj7Svt/+7D74vsS/EL8cPyg/M38/Pwp/Vb9g/2v/dz9Cf41/mD+jP64/uT+EP87/2f/kv++/+j/EwA+AGkAkgC9AOYAEAE3AV8BhgGuAdMB+AEdAkICZQKGAqcCyALoAgUDIwNAA1oDdAOOA6UDvgPTA+gD/QMRBCIENARDBFQEYgRwBH4EiwSVBACDAIMAgwCDAIPhpB3FZtv9/9wkp0QTRQ4tCRplCYH2NMwAgwCDAIMAgwCDh6v90Kbwveh4twCDAIP4kI2cVp7PnyU4/3wzdH087wBN2EfKs8R0t0+9GfIjJSYQUKahhYmyhsLnxDLFcsd2y5oo/3z/fIgdCIZQoSLY8+Kk3iDb69th33njNeds6kft6u9m8r/08Pb7+N/6nvw8/rr/GQFbAoUDlASMBXEGQgcCCLIIUwnnCXAK7wplC9MLOgybDPcMTg2gDe8NOw6CDsoODA9ND4sPxw8BEDcQaxCbEMkQ8xAZETwRWxFzEYkRmBGjEaoRqhGlEbYRykglKvIARQXnDsoffy+KEsT/8Rf/fP98/3z/fP98LnoH0k+RA9207S7nx9+p3V7fRuL35Bzn3uhq6tXrJO1T7mDvSvAS8bnxRPKw8gPzPfNh83Lzb/Ne80DzFvPk8qvycPIw8vDxsvF48UDxD/Hk8MPwqfCY8JHwlvCm8MDw4/AT8U3xkPHd8TPyk/L68mfz2vNS9M/0T/XT9Vn23/Zk9+r3bvjv+G756flg+tH6QPum+wj8Y/y4/Ab9TP2N/cb9+f0l/kz+a/6E/pf+pP6u/rH+sf6r/qP+l/6I/nb+Yv5N/jb+Hf4F/ur90v24/Z/9h/1u/Vn9Qv0u/Rz9Cv36/Ov83/zU/Mv8w/y9/Lf8tPyy/LD8sfyx/LL8tfy4/Lv8v/zC/Mb8y/zO/NL81fzY/Nv83fzf/OD84Pzg/N783PzZ/Nf80vzN/Mb8wPy6/LP8qvyi/Jj8kPyF/Hr8cfxn/Fv8wybzTLYdSM8+7tT6tPs2+Wj3Qha8Mz5W/3z/fP98/3z/fP98/3z/fA9wjy1aCF8BYgcpB8v/Weuy1lna4uc77xHxiv8jOP98/3wTeWRuIW4Nbdxo32I8EgfFP6tLw/rg8+1C5znUD8sE50UMMwxr6iDKIcWhyuLLit7BAaYk8kdQax9XMkZF+E+eAIMklHAg/3xgTcUttSxrMXAyly+A1QCDAIMAg3uWX/F5MI1VF0SOLuwt+DBMMcjDAIMAg97IRBmuMEwZBAIcD6w7nUBFMZEr5ymlKLUmRSTBIWEfNB0xG1EZjRfkFVUU3RJ9ETMQ+w7WDcIMvQvGCtsJ/AgmCFkHlQbXBSAFbQTAAxcDcQLPAYnJL6lMvMnuliDeEnwCXAAx9xXIhLcNyK3clOQc3Y7N4r7Nsb2iAIMAgwCDAIMAgwCDAIMAgwCDAIP3k8bvtTtaVcsxCu6zrACDAIMAg5msNOyPJos3YgQvpQCDAIwVpX+n1KUVp02rvLD47csFgu9X5YTuw/fv9N3gVbvgwoDSotdg2WLbXN7Y4Vjloej7Auzqr+tr8kT2ffg/+gj84/22/zkbq0EGQvIgug6cKNFM2VZCMxrzPeKeDrJet3FkOlfsk9c8+eQRDTbC5k31av7EAXsCzQJ7A/98/3z/fDo4JAkTDOEM5vBN7e71YPf69hj3/Pc4+XD6i/t3/ET9+f2Y/iT/HwS5XZ1szzPQ4Nbc2fh1AQ0jUhG64gbxF/iP+QH5efg5QP98wGFD9X+2WOjV9z/2sPF075DvsfDg8dbymvNF9Ob0gfUU9qH2dSc5YyF4xmtaPYL2abvq4P3vle576rnoP+m26jPscO107lnvuwsCKkBK/3z/fP98u1v0Aay+GbWd2vzfUdvy1/vX/Nlr3JXeY+D04ZEmaDKRB0PvDfBo4y/ZfuPp5ZHlTOW/5aPmmed56Dnp4+l/6sv2JudE6kDsEO1d7Zbt5O1C7qbucWz/fP98+EvFM4BNlXv/fMNOQwIm3uX3HTU/bE92GkugD6reQ7/is4etGr1mwQ/fuwOkGMUk9yViI5Uw60i4YRRu62QzQdYEDNQGwn23va6sxCkD7Vv/fP98iXIma7prHmoqZU9Kmyf8DZTzZ90403DZsfSKHjA6LS8lCoroVd1B7zELhwro4NmmAINog/WzLPFQGJ0dJwjw5HrbHwBBN6Jnp1qOQp48Ajz7DX7RM8Ag2qcJgSLqBPbFNpBuhAKeIqvJkgCDAIMAg3GbkLI0wrnOLuVkAUMN1vqb3LDHPKwAg5OU56M0p+2nM/M1KjQioQ0VDbwOLvORtwCD1qpGuAC5vdw5AVfxV8kRu0nMcuPM/0osVFUUX5VJ7yaiBxf9TwwSJPUnlQ2N7VbpEwotNtBTFFC5KnUKVwAo+YPqANS7xH/a2RX3Sm5VXDZ3AOHgcvc2JetBA0VzNxISQNV7qNCxWebcIm1GOjP45aWWgrEgzI3Qas4K6gItk00eRwMlbfwW4kntsxvETPVi4Ft8OpMAHs3DxV/tbTKldP983XkqRVIE4MbnoTijcckLBzI4ZzoPFE7mOcaVuZK3/bEruOq9SsCC7+ggjC6vK8EkXg6c5GC6a66tx4DNl8z877AtGEj4S8dCCC/uGIL5SMdEog6/wtfzCMMgUyEqHjEXvwh2+gLx+PFzA0UljElvVLwyUvFMrauWoL58yCfHwsUYxz3KlOdpIXpI0Fh6W/NK1CU3/3v1bBW2SKtpz2cVTvA6oEt8eGd8A2cbQQcAJe6q/g0YQCPqIU4f4BcIEGoKSPcY2mzPvOrXJCJirXCdTY9EcUN0HN8N7+8qwmOnersV97UzRk7zRvs7pTjWNp81KjPILywsvCiSJaEi3R9AHcYacBg9FpL8BbWVj4OMdZ9Bvwjp/xp4QyYfIRbZF6UYSfn/2R2v1pDylpexXsHKtt2iaqni0/wD7RjDAqrJVZIAgwCDF4Yvlvikfr6W36kAZRn+JEQlLiOOIxse4Qhy7fjm9wGhKwdCqTStFV4GeQ3vE7cKDfy/94gAMg3tC5kAk/cr+Q4BuQXjCJIJcwYD+TbX+qx6oAPIBAkBNKM3HyDj+tbWDMHtuty7pcYa3Bj00QvTH64vQUJfUbtOGznHFWTvjdHpuPKgso2Mnr2nL6oXrBiwocxj9q0dWj26QoIilfCcxmWu5qkPv3HDP9FB0ci8KsZ9zCLQotL41GvX6tmf4sQk219xdfJXCSCE9Ubo7fFoBPcOugmYABMH9yRiT+Jz/3wcckZTsjeeINwFn+g41ezNFswE1qnu2gxYKso/mURzP+ky9hhX9mrdF98xAJwxcFWgW8dPekN7NGkd/gpzBSEMeR5NLvoqQxjFBW38qf5XBFgEFAiuEo0eFjFpQls49RHx6aLUWNiV68n4mPDQ3GHUvd9T82ECEQx0GgwyX0rAVOVH4SYs/w/cX8AFtOe9C9kS+z0SPxeFDkv7kejP5+MDMiISIO7/ztrAxL3BHcto1fXTb9S65R/44frU673d0uYdCTwv7z/qNyApXCq5QR9T2juP/Um60JJBl2y/vfNFIGg0RS6qGeUBK+6858z01gl8FfgQC/6y5iLUl8tHzhLeUAA8KaBIgVzNVOtGGkSDQ71Bqz4gO14efBA8FoAYMBdZEiAFk/Zz9BEGdCbnQYUsoiTt6fC657K1z3D43xCtE2IQ2xBlFzcgMxx3Bgzy/epb7Y/4Wga6A6nuat4q4Bf0ohWMNCkvSSAQHbP6b9FIvZbHUOUW/zgRrR9uIX0TwwIP+ykBuhFSIscegRac/pzm4uBh6nr5e/938L7UNcYk0ZfnwO0y11KzkZ5prqjftBH0KBQjyRHQC4AY3SsnMQgejPU51cnToewYCeoVEhc4Ic4puyAYHswbY+6O16LZ8eor+4P4gt+lw2i5LsIL0WrcVubw8bP5e/fy53LTucmB0ijnxfbr+Df1WvisCJMcZCr2LjkjXgzf/3oC9wVgA6j8SPT58KH3I/y474XTKrh/sqrI2ucY/Q0DlvnV5iXWWNTl6PwLMyu/OWsyjhc3+jbqP+q98+/+HASe/gvyoOcu6PvvzvPs6vvbXtkK7U8QHTK2QhQ5SB2sA3z7bgVKGUQrhzK5LYQl6RzPFRUW0Rz8IZIjeSfpLtErdRZC/s3wOurH5p7nEeiC5gvmPeqZ+o0cmkZ1ZE1I0T42LcT9AOGx2azl+PzoFZ8jiCK5GXwOVgNG/cb7ZPXo6SzjROMM5dfjC+EF4Rbo+/drA5T2RdPHtdOwkr6l0qXnSfyoDYUVQBMIDJgAe/YH85L06vmlBHISpBvSGygXrhBiCw8Hdfzv55PQY7/fv2bYWfzFGSUqRyw7IQ0OSvNt2CjPjN7u/QEe+S+YNSU7/0CCP7c08CFRD8sKFRbHIzclXxnYBzP6Xfb/+Ev2r+pc31TfdO0PALAJnQwFEwYaXBrmD3YAIv2JDNIgryy4LO8h+hG2CPkGjgK6+Ybyeu1G6onpYuqt7oH2mP1KAY4DlggdEIkTXxPiDQ/95uTv0vzLEc2+07fdUua27+cEfCWiPW46vxmA7QTO7MM4yb3Tad6U7J0FZCNYMvkqyhqQECYLsgEq9XPrAeoa9iYJGRLbCcv1QdxixCu7BMdd4S8EjifdQ/FS9z3mN40oRBysGrYbEBn5Eu0PAhRTGosaRRP5Bxb7xvRy/PQI2Q7BC+P+Ye314XDgrOLG5Nzl1uNn4ZPf2dws39vtoAh6Jrg6hjzcLYoeExo8GFYNePw+8LjsIu/y8CXsdONy31LidOcx6qfsufZWDbIqwz5oMvgg2wK59Jv7ww0rGOsUPAu1/ObqMdvAzvTEGMZW1Prjq+wB8NL0+QG9GB8xITu4KhkFM90gx6DKk9lh4wTlkd9w2YvbqOSE8L79JQb/BLD9tPL25Vbasc4Pwre9gMcs2Nzmze2t6azb483jzWPa1eXq5/LjUuQ98J0DRg1oADzmb9Sq2iv2UhX6JhkqqCddIn0cABdhD3wCKPCP3mfWH96Y6tAB9xIYFKcDG+1r4wXtawM3HLMjSA376w3c6eoW9kEQkCKEK5wt8yrYJJIZDgrg/dT63gA0Da4ZjCHAKIEwkjKEKrgb2BCFDXgJHf7H7jPisN/f63UBpRUKIZwfuRJFAIfvnOd954vqUfRYA5sL5ggMAB/yguRW4xXvK/5SC1oWkRrHEu0C4vIn5X7cc+cO6gry2wpsF44UEg6AD28WzhkHFy8QcwhJBSgE0PpV7pPvKQR+IMIwlC30Is0cFCAyK0s1yDQoJxoSjv7582T1Jv5SCN4TmSVSPc9HFjldHYACXfPQ9TUBGwaMAK73hPPv9Kz4Sv5hB94TeiJGMBM5nzawJG8Gi+cy1EnSueM0AywiJTAlJxgSIf5n9Uf+QRLOIgooOya/IkodUBZrD9EGpfnr6RLeR9go11rdOekc8ZbvU+cw3XrcbvGZEpYqOS7YHkAb0Aw9+RjoeN3o31ft9v3YCWALngPI9ZfohuXq6nPutepy3uTPvs433mvwPfkK+YL2+PKN7Efmd+Tz5ZrkrN4v2BvYo+XE/qgWjh8MFecCxvaA8Kfo9t0J1nTWc+HX8JP6YPu7+ZH9SQfiDQgL5gOhAPv/7/n37NTf0dlE3vTpSvXe+rb3Guxg2y3MYMhf1YzruP5xCgESjhgNHBYXDgVJ67XZbNof6sb+hQ5TEfAHifz39zj7xAJYDBEWwBzzHLIV5w2bEU8giSv3Kb0dzw7xBBICHAAq/TH+bwNmCwkT5hM8DCMCVPpd9PvsGOLt2ObZVucU+3EJMw5WEM8SQxLRDAsDy/uu/1AN8RpQIBkawg2zBqsF6v/k74vZWcYe12Dc19zl3DjnevrEAQIEswKu/jP8Av6TBCENRRHDDWgFa/6M/dwC9Aj/CmgM1BBGFV0X3RjkF9IPUAYaBmYNPBORFjAY7RWfEqgPZQycC7cNnw3kB6z92fG76yTuEfHF7tDqwOwB+eUJ6xLoDkcES/vH93j5lf7eBnoRXxi/FFMHuPbe6fXkx+YW6PDma+tj+XcIixIbGF8WlA5KCv8NkBUmG98XvAp0/ZH4qfnR9jDqKNqp0gHZEuXk54bdlNHT1lvcPd++6BjxV/pwApcGlAYHAbT3wPNS+2AKlBmhJHoqGCzJKw0q9CNNGXkPAwgOAA/3Q/Df7g30pv7JCewMnwSc9OPnmukb+EQIZRAWDZ8CM/wYANwI0A6hEJIQzg9hDqkN0w49Dq4Il/4v8PXjAeTA7038Hf/h+B7zwvHG83/3ofrm+1360fUG8YzwhvYj/8YDTQGF+lj00fKl+C4BoQMk/xH6Pvf89tf8WAk6FlEZzA0b+t7o7uCO5Mvv1PrpAYYIhBAlFT4RUgaE+u7zj/Zv/5YIpwxyCWIEYQM8COwO8w33Ap73J/UY+/sA7AEbAfEC0QdLCq0Dp/bv7efwif3MC5AWTx5hJo4vqTTPL0Mi7BPDCbMDkAF7AkcFiAePBEn7Q/DA52HkF+cD7qb2A/5iAbEAaP1S+jP6SP0rA3oKyQ/DENAN4QjlAvb8wfc384PvmezU6Rfn6ea+6zH2cAMvDRAPUQs+BVf+j/kH9xf1lPVd/EsHPA5mDUEKEQmPB6YBo/aO6nrhC95l4kzt7/lDBKwK8wuwB/j/u/U76s7isuMu64TzQvn8+wf8Ofy///YDzARXA/0CcANgAY78iveN8gbvtPFK+5YILxNKFIQK7vqn7Vrq2/BD+Nv87wEwCJsNfA/zCzcF4P3M9yj2mfcL+G34Zv2yBy4S/xVPEVcGrfmO8ePwsPQ3+gcDaw1OE5wR6wnG/wL5Uvno+wj7KPh1+aQA9wfXB0gAbPjU9tT86gZmDj0NOAXR/K74Vvn++l/7Xf0EA6wJ1wsbBnL7JPMq71Dt1u3S8CL2af2HAr7/avM64y/dEucS6iXuiAVkGE0k9ik6KYwgNxI3BMv6Xvd7+PX64PwR/28CIQdWDZoSmBN2Ec4NAwaD+cztOOhr6QrvcfZv/dkBYQULCzcQAhGqDt4MGgz3CmMJOAhoCXoNHhIsFAoRpQkSAon+4v8kAwUGhgeSBPL9OPo4/Gj/Pv6N+HTzpPIT9j76qfq994j3qP7dCmMX2SBPI+ccUxEiBSf8Qfkm+vf5iPjn+Jj7wP8QBFEGsQZLBzMH9gTKAf/+pPq58kbp0eJ44RbkcOg+7YnxxvOq86n0kPkzAC0FAwd2BdUAPfrs80PvjOu66H7pivAE/SYLNxVPGIsWhxHVCHD9wvIq7dLvWvmRBGMNnRMQGewcJBuuEzAMuQeCBlUH4AXU/rv1WfH69GL/ZgrKDUUGBfl277Pxwf6fDG4SGQ6aBEj9dv1UBC8LVQ27DBwMrgqUCAAIxwjdB+8CRfp578Pl8uCA4Zzoq/byBYsPkBBNCRP+tvdo+u8AbQSmAvj+ef7GAZkElQKM+730yfPN+O7+SAHQ/pr6Cfe886vw4O2R67Ds1fKx+cL9mAE3B9YMLBAGEGgN2gn0BiwGcgR8/or21vGD8/D4F/w1+mf0mO1P6W3oiun063nv7PGn8qLzkfSJ9Lv0i/aJ+jEAdwScAtb6gPT79HL6VgD0AkcCngNoCrEScBdoF9ET9g6ZCVMDOP2V+d74vPp8/v4A4QE8BNgGLQXj/2b8rPv7+VH3dvYw+PD6F/4AA20KmhIBGD0YsBIwCPD8B/Zz86jyDPVu/EYF9QpgDTEPPBFeEmYRnA5QDJcM0Q7hD2MNewgdBFMBSP77+Ur2DfZw+UP9FwDCAQ8BHgDsAQsF6QZKB1oGKwUrBbAGsAi0CLAFxgJFBAoKNA/PDqgHZv2D9g33lP1TBQsKeQrQB/ADUwBO/Xj6NvfI9Lj1vvooArkHHQiPBeEEoQcGCyYLuQZn/+X4/fXJ9BfyWu/T7yL0sPrFAGQDRgFT/T777PtO/8QDQAZZBbkBp/3C+8n7HvuY+Hz1NfOP8pf0LPl3/pgBdwAH/JD4FPr8/44F8wU6AIT4RPMz8U/xS/PU9t/5l/om+ev2SPeY/U8JPBWyGtsWsgxDA2EAeQPbBpEFY/0A8cTnV+dx7TTzc/Uy9gD4tvxEBJMKHwt9BrABbgD0AScDTAIAAOj9nf2v/7oC6ANvAhYBJAFwAW4B9//c+lvzwu0I7KftC/IR+ToCsQqgDbwIx/6K9XTxofL3978A6gkBDhoLAwQv/RT6APxKASUFAwTf/6n88Prj+Jz1vvHI7oHw2fjfAmsHUQVBARgAeQKLBJcCC/6n+xH+ZQMlB4UHhgfwCQINCQzNBfj+6/x+//ACMgT2ASf+6/wk/3gBDAE0/wH/BgFXAwwElgJ3AAMB3wWDDBER2hHJDx4NswukC7QKmQaCAO77PvsU/vMBbAUeCYQMPw0tCnsEU/+//cP+D/+t/eX7GPv0+3P8sPmI9IzwmvD89Gn7XQG2BAEEiwDb/MP6RPp9+tz6MfoN96DyJvAr8lz4dv9GBEsGAwfdBrgE5ADg/L/51Pj0+XT61fkS+vj72v6QAKf/tv2P/V8AXQWSCvINvA2gCeQDnP5P+cjzYfBX8bv1nfsrAZEElAWdBYQGTAmrDP4N1gs5BwsDoQFIAyMHmgvhDeQLVQZIAHz9dP8YBXsL6g5EDnsLUgglBe4B0f4l/IH6u/qX/Fn+ov//AIYBxQDeAPQDeAgGC3EKnAfXAzkAZP1I+6n4gfWO81vzXfOg8gnyQ/KB82T2cfo+/hIA+f1Z+MLytPAI83b3PPvM/XEAJAT4B1UKigoFCQ4H/QU7BmUHKwkEC3oMXg12DWIM+gisAs/7pfcJ94j4bPq5++n8gv+5A3gHXAgXBr8C4wABAb0BRwL0Ag0EBgV8BdQE7gJhAXwBIwJYAeP+TfyX+6T9WwGNBLoG4wggC4AMkAxFC8oIAQZ8A/kANP6j++z5RvnP+d/6SPv9+kj7Yv1mAAICXgGW/wL+Pf0i/Vj9Iv3A+7/5Wvg4+HD56vvS/lQANf9r/PP5sfjr+Kj6AP25/lX/Lf/J/kb+xP27/ZH+1P9lACUABQBkAM8A8gDBAFYAHACHAD8BkAFUAesAmQBQABAACAAUANv/cP8c//H+2P6u/or+FP+7AO8CXgQDBFYCywBFAIkAwwA0ABH/b/4P/3kAkQG8ASoBZQDN/0n/v/5u/qX+XP8eAHMAMQCA/8L+Y/6I/hr/yv87AE8AFgDA/4n/if+z/+n/AAD2//X/DAAQANT/Vf/Z/sT+If+K/7f/s/+c/33/Wv82/yL/PP+Q/wAATABMABQA5f/h/wAAGwAgABAA9//e/8//yf/M/9v/9v8NABkAGQAQAAIA9f/r/+n/8f///wcABgABAAAAAAAAAAAAAAABAAQABgAEAAIAAQAAAAAA////////AAAAAAAAAAAAAAAAAAA=',0.0175],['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',0.051]];
-let wire=()=>{};
+let wire=()=>{},tone=()=>{},duck=null;
+// speed limit warning. S.lim is a share of the top speed (0 is off), so it moves with the top speed and never passes it
+const limit=()=>S.lim?Math.max(1,Math.min(S.vmax,Math.round(S.lim*S.vmax))):0;
+let over=false,overT=0,beepAt=0;
+// three quick beeps. They skip the volume, balance and filter settings, and the engine dips under them so they are always heard
+function beep(){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime+.02,o=ctx.createOscillator(),q=ctx.createOscillator(),g=ctx.createGain(),h=ctx.createGain(),L=.28+.4*S.vol/100;
+ o.frequency.value=1850;q.frequency.value=3700;h.gain.value=.3;g.gain.value=0;o.connect(g);q.connect(h);h.connect(g);g.connect(ctx.destination);
+ for(let i=0;i<3;i++){const a=t+i*.17;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(L,a+.008);g.gain.setValueAtTime(L,a+.1);g.gain.linearRampToValueAtTime(0,a+.12);}
+ if(duck){duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(.3,t-.02,.012);duck.gain.setTargetAtTime(1,t+.5,.06);}
+ o.start(t);q.start(t);o.stop(t+.55);q.stop(t+.55);}
+function limitStep(dt){const L=limit(),k=showV*3.6;if(!L||k<=L-(over?.5:0)){over=false;overT=0;return;}
+ if(!over){overT=k>L+(S.vmax<=20?.05:.5)?overT+dt:0;if(overT<.2)return;over=true;beepAt=0;}
+ const n=performance.now();if(n>=beepAt){beepAt=n+1100;beep();}}
+// phones only allow sound after a touch, so get it ready when the warning is set or a sensor is connected, even with the engine off
+async function armAlarm(){if(!S.lim)return;try{if(!ctx)await makeAudio();ctx.resume();}catch(e){ctx=null;say('The speed warning cannot make a sound here: '+e.message,'bad');}}
+// balance: -100 only the first half of the sound, 0 both in full, 100 only the second. hcut, for the first half only: 0 off, up to 100, where little above 400 Hz is left
+const balA=()=>Math.min(1,1-S.bal/100),balB=()=>Math.min(1,1+S.bal/100),cutHz=()=>14000*Math.pow(400/14000,S.hcut/100);
 let ctx,send=()=>{},on=false,starting=false,lock;
 // channel 0 is the engine, channel 1 the exhaust. The exhaust is played through the recorded response of a real one, then both meet at a soft limiter
 async function rack(n){
- const G=v=>{const g=ctx.createGain();g.gain.value=v;return g;},sp=ctx.createChannelSplitter(2),pre=G(.4),sh=ctx.createWaveShaper(),wet=G(0),air=G(0),dry=G(1),hp=ctx.createBiquadFilter(),cv=ctx.createConvolver(),cp=ctx.createDynamicsCompressor();cp.threshold.value=-24;cp.knee.value=12;cp.ratio.value=3;cp.attack.value=.008;cp.release.value=.2; // evens out pipe resonances from gear to gear
+ const G=v=>{const g=ctx.createGain();g.gain.value=v;return g;},sp=ctx.createChannelSplitter(2),pre=G(.4),sh=ctx.createWaveShaper(),wet=G(0),air=G(0),dry=G(1),xg=G(balB()),lo=[.541,1.307].map(q=>{const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=20*Math.log10(q);f.frequency.value=ctx.sampleRate/2;return f;}),hp=ctx.createBiquadFilter(),cv=ctx.createConvolver(),cp=ctx.createDynamicsCompressor();cp.threshold.value=-24;cp.knee.value=12;cp.ratio.value=3;cp.attack.value=.008;cp.release.value=.2; // evens out pipe resonances from gear to gear
  const N=4097,k=new Float32Array(N);for(let i=0;i<N;i++){const x=(i/(N-1)*2-1)*2.5,p=Math.abs(x);k[i]=p<.6?x:Math.sign(x)*(.6+.39*Math.tanh((p-.6)/.39));}sh.curve=k;
- hp.type='highpass';hp.frequency.value=800;cv.normalize=false;n.connect(sp);sp.connect(pre,0);for(const x of [cv,hp,dry])sp.connect(x,1);cv.connect(wet);hp.connect(air);wet.connect(cp);cp.connect(pre);air.connect(pre);dry.connect(pre);pre.connect(sh);sh.connect(ctx.destination);
+ hp.type='highpass';hp.frequency.value=800;cv.normalize=false;n.connect(sp);sp.connect(lo[0],0);lo[0].connect(lo[1]);lo[1].connect(pre);for(const x of [cv,hp,dry])sp.connect(x,1);cv.connect(wet);hp.connect(air);wet.connect(cp);for(const x of [cp,air,dry])x.connect(xg);xg.connect(pre);pre.connect(sh);duck=G(1);sh.connect(duck);duck.connect(ctx.destination);
+ tone=()=>{const t=ctx.currentTime;xg.gain.setTargetAtTime(balB(),t,.02);for(const f of lo)f.frequency.setTargetAtTime(S.hcut?cutHz():ctx.sampleRate/2,t,.03);};tone();
  const B=[];for(const[b]of IR){try{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer;B.push(await new Promise((a,z)=>{const q=ctx.decodeAudioData(u,a,z);if(q&&q.then)q.then(a,z);}));}catch(e){B.push(null);}}
  let cur=-1;wire=()=>{const q=E().kind==='ice'?S.exh:-1,b=q<0?null:B[q],t=ctx.currentTime;if(b&&cur!==q){cur=q;wet.gain.cancelScheduledValues(t);wet.gain.setTargetAtTime(0,t,.012);setTimeout(()=>{cv.buffer=b;if(cur===q)wet.gain.setTargetAtTime(.85*IR[q][1],ctx.currentTime,.02);},70);}
   if(!b){cur=-1;wet.gain.setTargetAtTime(0,t,.02);}air.gain.setTargetAtTime(b?1.5:0,t,.02);dry.gain.setTargetAtTime(b?0:1,t,.02);};wire();}
@@ -695,14 +796,14 @@ $('start').onclick=async()=>{if(starting)return;starting=true;
   stopR=on?0:st.rpm;off0=on?9:0;run0=0;if(!on){stopAuto();setThr(0);}if(!want&&!live&&!ph){tv=ta=glide=ga=0;const oil=drive.oil;Object.assign(drive,new Drivetrain(),{oil});}
   if(on)wake();else if(lock){lock.release();lock=null;}}
  catch(e){ctx=null;say('Sound could not start: '+e.message,'bad');}starting=false;};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on){ctx.resume();wake();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&(on||S.lim))ctx.resume();if(!document.hidden&&on)wake();});
 $('ping').onclick=async()=>{try{if(!ctx)await makeAudio();ctx.resume();send({ping:1,vol:S.vol/100});}catch(e){say('Sound could not start: '+e.message,'bad');}};
 
 /* RaceBox: this app only listens, it never writes to the device */
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let log=[],recOn=false,recT=0,recKey='',shared=true;
 const COLS='type,ms,gps_ms,fix_type,fix_ok,sats,speed_mps,speed_err,pos_err,alt,alt_err,heading,gx,gy,gz,wx,wy,wz,est_v,est_a,out_v,rpm,throttle,load,gear,bad';
-const setKey=()=>JSON.stringify({source:ph?'iphone':'racebox',engine:S.engine,part:S.part,exh:S.exh,size:S.size,lump:S.lump,turbo:S.turbo,vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,smooth:S.smooth,hills:S.hills,lead:S.lead,pop:S.pop,gears:opts().gears,dir:ph?undefined:fusion.dir});
+const setKey=()=>JSON.stringify({source:ph?'iphone':'racebox',engine:S.engine,bal:S.bal,hcut:S.hcut,limit:limit(),exh:S.exh,size:S.size,lump:S.lump,turbo:S.turbo,vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,smooth:S.smooth,hills:S.hills,lead:S.lead,pop:S.pop,gears:opts().gears,dir:ph?undefined:fusion.dir});
 function logRow(p,f=fusion){if(!recOn)return;const ms=Math.round(performance.now()-recT),k=setKey();if(k!==recKey){recKey=k;log.push('# set,'+ms+','+k);}
  log.push(['d',ms,p.t,p.ft,p.fix?1:0,p.sats,p.speed,p.sAcc??'',+p.hAcc.toFixed(3),+p.alt.toFixed(3),+p.vAcc.toFixed(3),p.head.toFixed(1),...p.g,...p.w,f.v.toFixed(3),f.a.toFixed(3),showV.toFixed(3),Math.round(st.rpm),st.thr.toFixed(3),st.load.toFixed(3),st.gear,parser.bad].join(','));
  if(ms>1800000)recStop('Stopped at the 30 minute limit. ');}
@@ -710,7 +811,16 @@ function cmpText(){const h=bg;if(h.err)return h.err;if(!h.pk.ft)return 'Waiting 
 const logText=()=>'# Ride Engine recording, app version '+VERSION+'\n'+COLS+'\n'+log.join('\n')+'\n';
 function recUI(){$('bar').hidden=!recOn;document.body.classList.toggle('recording',recOn);$('rec').disabled=!live&&!ph&&!recOn;$('cmp').disabled=!live||recOn;$('phone').disabled=recOn&&!!bg;$('rec').textContent=recOn?'Stop':'Record';$('rec').classList.toggle('primary',recOn);$('rec').classList.toggle('on',recOn);$('outB').hidden=recOn||!log.length;$('lockB').hidden=!live&&!ph&&!want;}
 function recStop(t){recOn=false;bgOff();recUI();$('recS').textContent=(t||'')+'Recorded '+Math.round((performance.now()-recT)/1000)+' seconds. Export it before closing this page.';}
-$('rec').onclick=()=>{if(recOn){recStop();return;}if(log.length&&!shared&&!confirm('Replace the recording you have not exported?'))return;bgOff();startRec();};
+// ask first, in the page itself: the browser's own dialog would freeze the engine and the sensors while it is open.
+// OK runs the action inside the touch, because an iPhone only gives motion access straight after one
+let askFn=null,askFrom=null;
+function ask(title,lines,fn){$('askT').textContent=title;$('askB').replaceChildren(...lines.filter(Boolean).map(t=>{const p=document.createElement('p');if(t[0]==='!'){p.className='warn';t=t.slice(1);}p.textContent=t;return p;}));askFn=fn;askFrom=document.activeElement;$('ask').hidden=false;$('askNo').focus();}
+function askEnd(ok){const f=askFn;askFn=null;$('ask').hidden=true;if(askFrom)askFrom.focus({preventScroll:true});if(ok&&f)f();}
+$('askOk').onclick=()=>askEnd(true);$('askNo').onclick=()=>askEnd(false);$('ask').onclick=e=>{if(e.target===$('ask'))askEnd(false);};
+$('ask').onkeydown=e=>{if(e.key==='Escape')askEnd(false);else if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('askNo')?$('askOk'):$('askNo')).focus();}};
+const lose=()=>log.length&&!shared?'!This replaces your last recording, which has not been exported.':'',KEPT='It is kept in this app, for up to 30 minutes, until you export it. Your map position is not saved.';
+$('rec').onclick=()=>{if(recOn){recStop();return;}const d=ph?'iPhone':'RaceBox';
+ ask('Record a test?',['This records the '+d+' only: its speed, altitude, heading and motion sensor, with the engine revs, throttle, gear and your settings.',KEPT,lose()],()=>{if(recOn)return;if(!live&&!ph){$('recS').textContent='The '+d+' disconnected. Connect it and try again.';return;}bgOff();startRec();});};
 function startRec(){log=[];recKey='';shared=false;recT=performance.now();recOn=true;recUI();scrollTo({top:0});}
 $('barStop').onclick=()=>recStop();$('barMark').onclick=()=>{log.push('m,'+Math.round(performance.now()-recT));$('barMark').textContent='Marked';setTimeout(()=>$('barMark').textContent='Mark bad moment',900);};
 function download(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();$('recS').textContent='Export started. If no file appears, use Copy as text.';}
@@ -719,7 +829,7 @@ $('exp').onclick=async()=>{const f=new File([logText()],'ride-engine-recording.c
  if(!can){download(f);shared=true;return;}
  try{await navigator.share({files:[f]});shared=true;$('recS').textContent='Recording exported.';}catch(e){if(e.name!=='AbortError')download(f);}};
 $('copy').onclick=async()=>{const t=logText();try{await navigator.clipboard.writeText(t);}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok){$('recS').textContent='This browser blocked copying. Try Export file.';return;}}shared=true;$('recS').textContent='Copied. Paste it into the chat.';};
-setInterval(()=>{recUI();if(recOn)$('barS').textContent=$('recS').textContent='Recording, '+Math.round((performance.now()-recT)/1000)+' seconds'+(live||ph?'.':'. Waiting for sensors.')+(bg?' '+cmpText():'');else if((live||ph)&&!log.length)$('recS').textContent='Ready to record.';},500);
+setInterval(()=>{recUI();if(recOn)$('barS').textContent=$('recS').textContent='Recording, '+Math.round((performance.now()-recT)/1000)+' seconds'+(live||ph?'.':'. Waiting for sensors.')+(bg?' '+cmpText():'');else if(!log.length)$('recS').textContent=live||ph?'Ready to record.':'Connect the RaceBox or use the iPhone to record.';},500);
 // always fetch a fresh copy, and never lose a recording without asking
 const keepLog=()=>(recOn||(log.length>0&&!shared))&&!confirm('You have a recording that has not been exported. Refresh and lose it?');
 $('reload').onclick=()=>{if(!keepLog())location.replace(location.pathname+'?r='+Date.now());};
@@ -742,14 +852,16 @@ async function rbSend(msg){ // resolves true (accepted), false (refused) or null
 async function rbLink(u){rx=null;rb=null;rbWait=null;rbNote='';rbBusy=false;if(!/^RaceBox (Mini S|Micro)\b/.test(dev.name||'')){rbNote='This RaceBox has no memory of its own, so it cannot record a ride.';rbUI();return;}
  try{rx=await u.getCharacteristic(RXC);if(await rbSend(RB.STATUS)===null)rbNote='The RaceBox did not report its recording status. You can still record with the RaceBox app.';}catch(e){rx=null;rbNote='This browser cannot send commands to the RaceBox. You can still record with the RaceBox app.';}rbUI();}
 const rbTime=m=>{m=Math.max(0,Math.round(m));return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
-function rbUI(){const b=$('rbRec'),ok=live&&rx&&rb&&!rb.locked,r=ok&&rb.rec;b.disabled=!ok||rbBusy;b.textContent=rbBusy?'Asking the RaceBox…':r?'Stop recording on RaceBox':'Record ride on RaceBox';b.classList.toggle('primary',!!r);b.classList.toggle('on',!!r);
- let t;if(!live)t=rbKeep||(want?'Reconnecting to the RaceBox.':'Connect a RaceBox Mini S to record a ride for the RaceBox app.');else if(rbNote&&!r)t=rbNote;else if(!rb)t='Checking the RaceBox memory.';else if(rb.locked)t='The RaceBox memory is locked with a code. Start the recording in the RaceBox app instead.';
+function rbUI(){const b=$('rbRec'),ok=live&&rx&&rb&&!rb.locked,r=ok&&rb.rec;b.disabled=!ok||rbBusy;b.textContent=rbBusy?'Asking RaceBox…':r?'Stop RaceBox recording':'Record on RaceBox';b.classList.toggle('primary',!!r);b.classList.toggle('on',!!r);
+ let t;if(!live)t=rbKeep||(want?'Reconnecting to the RaceBox.':'');else if(rbNote&&!r)t=rbNote;else if(!rb)t='Checking the RaceBox memory.';else if(rb.locked)t='The RaceBox memory is locked with a code. Start the recording in the RaceBox app instead.';
  else{const used=rb.used+(r&&!rb.paused?(performance.now()-rb.at)/40:0),left=(rb.size-used)/1500,pc=Math.min(100,Math.round(used/Math.max(1,rb.size)*100));t=(r?(rb.paused?'Recording is paused until you move or GPS returns. ':'Recording on the RaceBox. '):rbDone)+'Memory '+pc+'% used, room for about '+rbTime(left)+'.';}
  $('rbS').textContent=t;}
 let rbDone='',rbKeep='';
-$('rbRec').onclick=async()=>{if(rbBusy||!rb||!rx)return;const stop=rb.rec;rbBusy=true;rbNote='';rbUI();const a=await rbSend(stop?RB.STOP:RB.START);
+$('rbRec').onclick=()=>{if(rbBusy||!rb||!rx)return;if(rb.rec){rbToggle(true);return;}
+ ask('Record on the RaceBox?',['This records your ride in the RaceBox’s own memory: GPS position, speed, altitude and motion, 25 times a second. Download it later with the RaceBox app.','Recording pauses after 30 seconds below 5 km/h or without GPS, and carries on when you move again. Engine sounds are not recorded.'],()=>rbToggle(false));};
+async function rbToggle(stop){if(rbBusy||!rb||!rx||rb.rec!==stop)return;rbBusy=true;rbNote='';rbUI();const a=await rbSend(stop?RB.STOP:RB.START);
  if(a!==true)rbNote=a===false?(stop?'The RaceBox refused to stop. Stop the recording in the RaceBox app.':'The RaceBox refused to record. Its memory may be full: download your rides and clear it in the RaceBox app.'):'No answer from the RaceBox. Check the button here again in a moment.';
- await new Promise(r=>setTimeout(r,300));const s=await rbSend(RB.STATUS);if(a===null&&s&&rb.rec!==stop)rbNote='';if(a===true)rbDone=stop?'Ride saved on the RaceBox. ':'';rbBusy=false;rbUI();};
+ await new Promise(r=>setTimeout(r,300));const s=await rbSend(RB.STATUS);if(a===null&&s&&rb.rec!==stop)rbNote='';if(a===true)rbDone=stop?'Ride saved on the RaceBox. ':'';rbBusy=false;rbUI();}
 setInterval(rbUI,1000);
 async function link(){
  const s=await dev.gatt.connect(),u=await s.getPrimaryService(UART),c=await u.getCharacteristic(TX);
@@ -780,7 +892,7 @@ function gpsPanel(){signal();const p=ph?ph.pk:live?pk:null,F=ph?ph.f:fusion;if(!
  trace.push([now,ok?p.speed*3.6:null]);while(trace[0][0]<now-30000)trace.shift();
  if(!$('gps').open)return;
  const c=$('trace'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);const m=Math.max(S.vmax,...trace.map(q=>q[1]||0));
- g.strokeStyle='#bdb8a8';g.beginPath();g.moveTo(0,h-1);g.lineTo(w,h-1);g.moveTo(0,16);g.lineTo(w,16);g.stroke();g.fillStyle='#625f54';g.font='13px system-ui';g.fillText(Math.round(m)+' km/h',0,12);g.textAlign='right';g.fillText('last 30 s',w,12);
+ g.strokeStyle='#bdb8a8';g.beginPath();g.moveTo(0,h-1);g.lineTo(w,h-1);g.moveTo(0,16);g.lineTo(w,16);g.stroke();g.fillStyle=S.dark?'#aaa697':'#625f54';g.font='13px system-ui';g.fillText(Math.round(m)+' km/h',0,12);g.textAlign='right';g.fillText('last 30 s',w,12);
  g.strokeStyle='#c8321b';g.lineWidth=2.5;g.beginPath();let up=1;for(const[t,v]of trace){if(v===null){up=1;continue;}const x=w-(now-t)/30000*w,y=h-1-v/m*(h-17);up?g.moveTo(x,y):g.lineTo(x,y);up=0;}g.stroke();}
 setInterval(gpsPanel,200);$('gps').open=!!S.gpsOpen;$('gps').ontoggle=()=>{S.gpsOpen=$('gps').open;save();};
 /* pocket lock: a black page that ignores touches, so a pocket cannot press buttons or scroll (scrolling pauses the sensors) */
@@ -842,12 +954,13 @@ const ms=()=>Math.round(performance.now()-recT);
 function bgStep(){const k=readPhone(bg);if(!k||!recOn)return;const f=bg.f;
  log.push('i,'+ms()+','+(k===1?bg.pk.g.join()+','+bg.pk.w.join():',,,,,')+','+f.v.toFixed(3)+','+f.a.toFixed(2)+','+(f.f||0).toFixed(2)+','+(f.E||0).toFixed(2)+','+(f.low?f.use||0:f.conf).toFixed(2));}
 function bgOff(){if(bg){closePhone(bg);bg=null;}}
-$('cmp').onclick=async()=>{
+$('cmp').onclick=()=>{if(!live||recOn)return;
+ ask('Record both?',['This records the RaceBox and the iPhone side by side, so they can be compared: speed, altitude, heading and motion from each, with the engine revs, throttle, gear and your settings.','Your iPhone may ask for location and motion access.',KEPT,lose()],startBoth);};
+async function startBoth(){
  if(!live||recOn)return;if(!navigator.geolocation){$('recS').textContent='This browser cannot read iPhone GPS.';return;}
- if(log.length&&!shared&&!confirm('Replace the recording you have not exported?'))return;
  const mot=await askMotion();if(!live){$('recS').textContent='The RaceBox disconnected. Connect it and try again.';return;}
  bgOff();startRec();log.push('# compare,'+Date.now()+','+mot);log.push('# i: ms,gx,gy,gz,wx,wy,wz,est_v,est_a,step_rate,strength,push_used');log.push('# g: ms,gps_ms,speed_mps,pos_err,alt,heading,moved_m,speed_from_moves');
- bg=openPhone(mot,(p,sp)=>{if(recOn)log.push(['g',ms(),((p.timestamp-315964800000+18000)%604800000).toFixed(0),sp==null?'':sp.toFixed(3),(+p.coords.accuracy).toFixed(1),(p.coords.altitude||0).toFixed(1),bg&&bg.crs!=null?bg.crs.toFixed(0):'',bg&&bg.mv!=null?bg.mv.toFixed(2):'',bg&&bg.src==='pos'?bg.pk.speed.toFixed(2):''].join());});};
+ bg=openPhone(mot,(p,sp)=>{if(recOn)log.push(['g',ms(),((p.timestamp-315964800000+18000)%604800000).toFixed(0),sp==null?'':sp.toFixed(3),(+p.coords.accuracy).toFixed(1),(p.coords.altitude||0).toFixed(1),bg&&bg.crs!=null?bg.crs.toFixed(0):'',bg&&bg.mv!=null?bg.mv.toFixed(2):'',bg&&bg.src==='pos'?bg.pk.speed.toFixed(2):''].join());});}
 setInterval(()=>{if(!ph)return;const h=ph,t=performance.now();while(h.mt[0]<t-2000)h.mt.shift();while(h.ft[0]<t-6000)h.ft.shift();const m=h.mt.length/2;
  $('dFix').textContent=h.pk.ft?(h.f.good?'Locked':'Weak'):'Searching';$('dHz').textContent=(h.ft.length/6).toFixed(1)+' GPS, '+m.toFixed(0)+' motion per second';$('dBad').textContent='–';
  $('dImu').textContent=!m?'Not available':h.f.low?'Following your steps':h.f.conf>.3?'Active':'Learning direction';
@@ -864,17 +977,19 @@ $('brake').onkeydown=e=>{if(e.key===' '||e.key==='Enter')br(true);};$('brake').o
 const DEMO=[[1.5,0],[4,35],[3,15],[5,100],[2,0],[3,70],[2.5,10],[4,100],[2,0],[4,-1],[1.5,0]];
 function stopAuto(){if(auto!==null){auto=null;braking=false;setThr(0);$('auto').textContent='Run demo ride';}}
 $('auto').onclick=()=>{if(auto!==null){stopAuto();return;}if(!on)$('start').click();auto=0;$('auto').textContent='Stop demo ride';};
+// a rider's sensitivity says how much acceleration counts as full throttle, so a low number needs a hard pull. The test vehicle works the other way round:
+// the slider is the throttle itself, and a low number must make it pull gently
 function testStep(dt,o){if(auto!==null){auto+=dt;let t=auto,i=0;while(i<DEMO.length&&t>DEMO[i][0])t-=DEMO[i++][0];if(i===DEMO.length)stopAuto();else{braking=DEMO[i][1]<0;setThr(Math.max(0,DEMO[i][1]));}}
- const u=+$('thr').value/100;let a=u*drive.avail(tv,o)-drive.res(tv,o,0);if(braking)a=-4;if(tv<=0&&a<0)a=0;ta+=(a-ta)*Math.min(1,dt/.06);
- tv=Math.max(0,Math.min(o.vmax/3.6*1.03,tv+ta*dt));if(tv===0&&!u)ta=0;return[tv,ta,0];}
+ const u=+$('thr').value/100;let a=u*drive.avail(tv,{...o,sens:10-o.sens})-drive.res(tv,o,0);if(braking)a=-4;if(tv<=0&&a<0)a=0;ta+=(a-ta)*Math.min(1,dt/.06);
+ tv=Math.max(0,Math.min(o.vmax/3.6*1.03,tv+ta*dt));if(tv===0&&!u)ta=0;return[tv,ta,0,braking?0:u];}
 
 /* main loop */
 const LOST=10; // seconds without a signal before the engine cuts out
 let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,off0=9,stopR=0,srcK='',holdV=0,lostT=0,lostN=0,had=false,gone=false,lk=1;
-function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
+function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl,tl;
  if(ph){phoneStep();const f=ph.f;v=f.v;a=f.a;sl=0;}
  else if(want||live){if(bg)bgStep();const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
- else[v,a,sl]=on?testStep(dt,o):[0,0,0];
+ else[v,a,sl,tl]=on?testStep(dt,o):[0,0,0];
  // signal lost after we had it: the engine dies at once instead of holding its last note, and picks up again when the signal returns
  {const k=ph?'p':want||live?'r':'';if(k!==srcK){srcK=k;had=gone=false;}}
  let miss=false;
@@ -885,32 +1000,122 @@ function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performan
  if(gone){v=a=sl=0;}lk=Math.max(0,Math.min(1,lk+(gone?-dt/.35:dt/.4)));
  // glide between packets instead of stepping 25 times a second
  glide=Math.max(0,glide+a*dt);glide+=(v-glide)*(1-Math.exp(-dt/(live||ph?.03+.01*S.smooth:.01)));if(v===0&&glide<.05)glide=0;v=glide;ga+=(a-ga)*(1-Math.exp(-dt/.03));a=ga;
- showV=v;st=drive.step(dt,Math.max(0,v+(v>.15?a*S.lead/1000:0)),a,sl,o,E(),!ph&&live?{lat:fusion.lat,rough:o.low?0:fusion.rough,alt:fusion.alt}:{});
+ showV=v;limitStep(dt);st=drive.step(dt,Math.max(0,v+(v>.15?a*S.lead/1000:0)),a,sl,o,E(),!ph&&live?{lat:fusion.lat,rough:o.low?0:fusion.rough,alt:fusion.alt}:{load:tl});
  let rpm=st.rpm,cut=st.cut,crank=0,run=on?1:0;
  if(on&&E().kind==='ice'){ // starter, catch and flare; run-down when switched off
   {run0+=dt;if(run0<.75){rpm=230+35*Math.sin(run0*40);cut=1;crank=1;}else if(run0<2.2){const u=run0-.75,fl=E().idle*(u<.18?.35+u*6.6:1+.55*Math.exp(-(u-.18)*3));rpm=Math.max(fl,fl+(rpm-fl)*Math.min(1,Math.max(0,(u-.2)/.8)));}}}
  else if(!on){off0+=dt;crank=0;cut=1;const k=Math.max(0,1-off0/.6);run=k>.03&&stopR>0?1:0;rpm=stopR*k;}
  st={...st,rpm};if(!on)st={...st,thr:0,load:0,over:0,spool:0,boost:0,bov:0,torque:0,power:0,cut:1,gear:drive.g&&showV<.3?'N':st.gear};
  if(lk<1){rpm*=lk;run=run&&lk>.02?1:0;if(gone){cut=1;crank=0;st.over=st.bov=st.boost=st.spool=0;}st={...st,rpm,thr:gone?0:st.thr,load:gone?0:st.load};}
- send({live:1,engine:S.engine,spool:crank?0:st.spool,boost:st.boost,bov:st.bov,rpm,thr:crank?.15:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump,turbo:S.turbo/100},a:S.part===2?0:1,b:S.part===1?0:1,on:run,vol:S.vol/100,pop:S.pop/10});}
+ send({live:1,engine:S.engine,spool:crank?0:st.spool,boost:st.boost,bov:st.bov,rpm,thr:crank?.15:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump,turbo:S.turbo/100},a:balA(),b:balB()?1:0,w:balB(),on:run,vol:S.vol/100,pop:S.pop/10});}
 setInterval(tick,12);
 
 const lostMsg=()=>gone?'GPS signal lost. The engine has cut out until it returns.':'GPS signal lost. The engine cuts out in '+Math.ceil(LOST-lostT)+' s unless it returns.';
 
 /* display */
-const cv=$('dial'),cx=cv.getContext('2d');
-function draw(){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);}
- cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,h);const e=E(),R=Math.min(w/2,h*.6)-6,x=w/2,y=R+6,A0=Math.PI*.83,A1=Math.PI*2.17,font=(s,b)=>cx.font=(b||600)+' '+s+'px "Avenir Next Condensed","Avenir Next","Segoe UI",system-ui,sans-serif';
- cx.fillStyle='#171714';cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();
- const max=Math.ceil(e.red/1000)+(e.red%1000?0:1),step=max>10?2:1,ang=k=>A0+(A1-A0)*k/max;
- cx.lineWidth=R*.05;cx.strokeStyle='#d8432a';cx.beginPath();cx.arc(x,y,R*.93,ang(e.red/1000*.94),A1);cx.stroke();
+// One instrument per sound, in the manner of that kind of machine and no particular maker.
+// f: face colours centre and edge, t: marks, n: numbers, r: redline, p: pointer, g: gear and speed, i: picture, z: rim, font, w: number weight
+// ptr: line, taper, arc (a lit band) or seg (lit blocks). rev: runs anticlockwise. scale: [highest number, step, label] in place of revs. tag: small print
+const SANS='"Avenir Next Condensed","Avenir Next","Segoe UI",system-ui,sans-serif',SERIF='Georgia,"Times New Roman",serif',MONO='ui-monospace,Menlo,Consolas,monospace',WIDE='"Futura","Century Gothic","Avenir Next",system-ui,sans-serif',DIN='"DIN Condensed","DIN Alternate","Arial Narrow","Avenir Next Condensed",system-ui,sans-serif';
+const DIAL={
+ v8:{f:['#26261f','#0c0c0a'],t:'#f1ead2',n:'#f1ead2',r:'#e2401c',p:'#ff7a1a',g:'#fff6dc',i:'#ff7a1a',z:'chrome',font:DIN,w:800,ptr:'taper',block:1},
+ v8sc:{f:['#3a0a08','#0b0606'],t:'#ffffff',n:'#ffffff',r:'#ff2a1c',p:'#ffffff',g:'#ffffff',i:'#ff4a36',z:'#d3281a',font:DIN,w:800,ptr:'taper',ring:'#ff3b28'},
+ v12:{f:['#5a636b','#1d2328'],t:'#eef1f2',n:'#eef1f2',r:'#c43a34',p:'#f7f7f4',g:'#ffffff',i:'#d9dfe2',z:'chrome',font:WIDE,w:400,ptr:'line',rev:1,brush:1,fine:1},
+ v10:{f:['#1a1c12','#050604'],t:'#d8e600',n:'#f6f8e6',r:'#ff4a1c',p:'#e4f200',g:'#f3ff3a',i:'#d8e600',z:'#9aa400',font:DIN,w:700,ptr:'arc',hex:1},
+ f1:{f:['#1b1d21','#07080a'],t:'#8b9099',n:'#ffffff',r:'#ff2438',p:'#ffffff',g:'#ffffff',i:'#ff3b4c',z:'#3a3e46',font:MONO,w:700,ptr:'seg',led:1,carbon:1},
+ flat6:{f:['#161814','#0a0b09'],t:'#cfe3b4',n:'#b9dd8a',r:'#e0452c',p:'#f2f0e4',g:'#f2f0e4',i:'#b9dd8a',z:'#4c5048',font:WIDE,w:600,ptr:'line',hub:'#2b2d28'},
+ flat4:{f:['#141a38','#070a18'],t:'#ffffff',n:'#ffffff',r:'#ff2f55',p:'#ff2f55',g:'#ffffff',i:'#f3c233',z:'#ff2f55',font:SANS,w:700,ptr:'taper',ring:'#ff2f55'},
+ v6t:{f:['#2a3038','#0d1014'],t:'#bfe0ff',n:'#eaf5ff',r:'#ff4b3a',p:'#58b4ff',g:'#ffffff',i:'#8fc9ff',z:'#59636e',font:SANS,w:600,ptr:'arc',fine:1},
+ sport:{f:['#fbfbf8','#d9dad6'],t:'#1a1a1a',n:'#1a1a1a',r:'#d81f26',p:'#d81f26',g:'#111111',i:'#d81f26',z:'#24262a',font:SANS,w:800,ptr:'taper'},
+ twin:{f:['#f4ead0','#d5c49c'],t:'#2a2119',n:'#2a2119',r:'#a8341f',p:'#a8341f',g:'#231a12',i:'#7a4a1e',z:'chrome',font:SERIF,w:700,ptr:'taper'},
+ dirt:{f:['#b9c4a4','#9aa886'],t:'#20261a',n:'#20261a',r:'#20261a',p:'#20261a',g:'#161b11',i:'#20261a',z:'#e8641b',font:MONO,w:700,ptr:'seg'},
+ kart:{f:['#14161a','#08090b'],t:'#ffd21f',n:'#ffe98a',r:'#ff3a2a',p:'#ffd21f',g:'#ffffff',i:'#ffd21f',z:'#ffd21f',font:MONO,w:700,ptr:'seg'},
+ motor:{f:['#f7faf9','#dfe8e6'],t:'#7f9490',n:'#38504b',r:'#e07a1f',p:'#0a9c7d',g:'#12332c',i:'#0a8f73',z:'#b9c9c5',font:WIDE,w:500,ptr:'arc',fine:1},
+ electric:{f:['#101a34','#050812'],t:'#5d78b8',n:'#cfe0ff',r:'#b04cff',p:'#22d3ff',p2:'#b04cff',g:'#ffffff',i:'#6fdcff',z:'#22d3ff',font:WIDE,w:500,ptr:'arc',fine:1},
+ edirt:{f:['#1c2118','#0a0d08'],t:'#8dff3a',n:'#e6ffd2',r:'#ff7a1a',p:'#8dff3a',g:'#ffffff',i:'#8dff3a',z:'#4e6a38',font:DIN,w:700,ptr:'seg'},
+ retro:{f:['#9fe0d6','#4fa9a2'],t:'#fff6df',n:'#123c3a',r:'#e2553d',p:'#e2553d',g:'#0e3331',i:'#fff6df',z:'chrome',font:WIDE,w:700,ptr:'taper',star:1,scale:[100,20,'% LIFT']},
+ future:{f:['#ffd9a0','#f08a4b'],t:'#5b2a7a',n:'#4a1f68',r:'#d8245e',p:'#5b2a7a',g:'#3a1454',i:'#5b2a7a',z:'#fff3d6',font:WIDE,w:800,ptr:'taper',star:1,scale:[10,1,'THRUSTERS']},
+ rocket:{f:['#0d1a12','#030604'],t:'#3fbf6a',n:'#8dffb0',r:'#ff8a1f',p:'#ffb347',g:'#d8ffe3',i:'#ffb347',z:'#5c6b61',font:MONO,w:600,ptr:'line',grid:'#143a22',scale:[100,10,'% THRUST']},
+ steam:{f:['#fbf4de','#e6d5a8'],t:'#1f1a12',n:'#1f1a12',r:'#a5281a',p:'#1d2f4f',g:'#1f1a12',i:'#1f1a12',z:'brass',font:SERIF,w:700,ptr:'taper',rivet:1,hub:'#b48a3c',scale:[80,10,'WHEEL SPEED']},
+ train:{f:['#23272b','#0f1214'],t:'#ffffff',n:'#ffffff',r:'#ffc20e',p:'#ffc20e',g:'#ffffff',i:'#ffc20e',z:'#8b9298',font:DIN,w:700,ptr:'taper',rivet:1,scale:[8,1,'NOTCH']},
+ ship:{f:['#08252d','#02090d'],t:'#39d6d0',n:'#a8fff8',r:'#ff5fa8',p:'#7dfff5',g:'#e6fffd',i:'#7dfff5',z:'#1f7f82',font:WIDE,w:500,ptr:'arc',holo:'#17606a',scale:[10,1,'DRIVE POWER']},
+ horse:{f:['#7a4a28','#4a2813'],t:'#f0d9a8',n:'#f7e7c4',r:'#e9b04a',p:'#f0c25e',g:'#fff4dc',i:'#e9b04a',z:'brass',font:SERIF,w:700,ptr:'taper',stitch:1,words:[['Walk',.11],['Trot',.34],['Canter',.61],['Gallop',.88]],scale:[4,1,'GAIT']}
+};
+// small pictures, drawn in a 100 by 36 box. w: wheels, d: solid dots
+const BOLT=' M86 0 L77 10 H82 L79 17 L90 7 H85 Z',DB='M18 23 L36 15 L14 8 L16 6 L42 10 L56 9 L66 2 L72 3 L70 8 L92 8 L76 12 L84 23 L80 24 L68 14 L60 25 L42 25 L36 19 L19 25 Z',MC='M4 26 L5 16 Q16 13 26 13 L37 5 Q48 3 57 6 L66 13 L92 15 Q97 16 97 21 L96 27 L4 27 Z M39 7 L32 13 H46 V6 Z M49 6 V13 H60 L55 7 Z';
+const PIC={v8:{p:MC,w:[[22,27,7],[78,27,7]]},v8sc:{p:MC+' M71 13 V6 H87 V14 Z',w:[[22,27,7],[78,27,7]]},
+ v12:{p:'M2 24 Q3 17 14 15 Q30 5 46 6 Q56 7 65 14 Q87 15 96 20 Q99 23 97 27 L3 27 Z M28 13 Q36 8 45 8 V14 Z M48 8 V14 H60 Q55 9 48 8 Z',w:[[20,27,7],[80,27,7]]},
+ v10:{p:'M4 27 L4 13 L20 12 L42 5 L54 6 L74 15 L97 23 L96 27 Z M44 8 L36 13 H64 L54 8 Z',w:[[20,26,8],[79,27,7]]},
+ f1:{p:'M2 9 H14 V16 L32 16 L44 11 L49 7 L54 13 L72 19 L92 24 H99 V28 H60 L10 27 L8 20 L2 18 Z',w:[[20,25,9],[80,25,8.5]],d:[[57,11,3.5]]},
+ flat6:{p:'M3 25 Q3 16 18 12 Q36 3 50 5 Q61 7 68 14 Q86 12 95 18 Q99 23 96 27 L3 27 Z M4 16 L0 11 L14 13 Z M28 12 Q38 7 46 7 V13 Z M49 7 V13 H62 Q57 8 49 7 Z',w:[[20,27,7],[79,27,7]]},
+ flat4:{p:'M5 27 L5 15 L22 14 L32 6 H56 L68 14 L92 17 Q97 19 96 27 Z M0 4 H18 V8 H13 V15 H9 V8 H0 Z M34 8 L28 14 H43 V8 Z M46 8 V14 H62 L55 8 Z',w:[[21,27,7],[78,27,7]]},
+ v6t:{p:'M4 27 L3 14 L18 12 L36 5 H54 L70 14 L95 17 L97 27 Z M0 8 H15 V10 H0 Z M5 10 H8 V14 H5 Z M36 7 L25 13 H45 V7 Z M48 7 V13 H64 L54 7 Z',w:[[21,27,7],[78,27,7]]},
+ sport:{p:'M18 24 L34 18 L20 7 L24 6 L44 13 L58 8 L72 3 L80 12 L74 15 L84 24 L79 25 L70 17 L61 28 L40 28 L35 22 L20 26 Z',w:[[19,25,9.5],[82,25,9.5]]},
+ twin:{p:'M18 26 L30 17 L12 15 L14 11 L32 14 L46 12 L60 9 L64 3 L58 1 L59 -1 L70 2 L88 25 L84 26 L67 12 L62 28 L36 29 Z',w:[[18,26,9],[87,25,10]]},
+ dirt:{p:DB,w:[[18,24,10.5],[83,24,10.5]]},edirt:{p:DB,w:[[18,24,10.5],[83,24,10.5]],b:BOLT},
+ kart:{p:'M6 23 H88 L97 28 H4 Z M29 23 L25 9 L29 8 L38 22 Z M56 23 L65 12 L67 14 L62 23 Z M33 11 L42 12 L58 15 L58 18 L42 18 L46 23 H37 Z',w:[[17,27,7],[80,28,6]],d:[[38,5,5.5]]},
+ motor:{p:'M4 13 Q10 18 18 18 H82 Q90 18 96 13 L98 16 Q91 22 82 22 H18 Q9 22 2 16 Z',w:[[24,27,5.5],[76,27,5.5]]},
+ electric:{p:'M3 26 Q5 15 24 12 Q42 3 56 7 Q76 13 97 22 L96 27 L3 27 Z M28 13 Q42 6 55 9 L66 14 Z',w:[[21,27,7],[78,27,7]],b:BOLT},
+ retro:{p:'M3 4 L20 14 Q36 10 60 14 L94 18 Q99 22 90 25 L20 26 L8 22 Z M38 12 Q50 -2 65 14 Z M24 29 H42 V31 H24 Z M56 29 H74 V31 H56 Z'},
+ future:{p:'M5 20 Q48 8 95 20 Q50 36 5 20 Z M31 14 Q48 -8 68 14 Q50 11 31 14 Z M8 18 L1 5 L22 15 Z M46 -2 H50 V2 H46 Z'},
+ rocket:{p:'M20 12 H66 Q86 13 97 18 Q86 23 66 24 H20 Z M22 12 L10 3 H24 L36 12 Z M22 24 L10 33 H24 L36 24 Z M17 14 L1 18 L17 22 Z M64 18 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z'},
+ steam:{p:'M5 27 V5 H2 V2 H33 V5 H30 V10 H74 V5 H72 V2 H86 V5 H84 V10 H92 V23 L99 30 H86 V27 Z M11 8 V15 H24 V8 Z M48 10 V6 H58 V10 Z',w:[[18,28,6],[40,28,6],[56,28,6],[78,30,4]]},
+ train:{p:'M2 27 V7 Q2 5 4 5 H78 Q92 8 98 22 V27 Z M8 9 V15 H20 V9 Z M25 9 V15 H37 V9 Z M42 9 V15 H54 V9 Z M59 9 V15 H69 V9 Z M75 9 V16 H90 Q86 10 78 9 Z',w:[[14,29,4.5],[27,29,4.5],[71,29,4.5],[84,29,4.5]]},
+ ship:{p:'M2 18 L28 13 L20 4 L30 5 L52 11 Q72 8 82 13 L99 18 L82 22 Q72 27 52 25 L30 31 L20 32 L28 23 Z M66 14 L64 18 H80 Q76 14 66 14 Z'},
+ horse:{p:'M37 35 L35 30 Q28 1 50 1 Q72 1 65 30 L63 35 L55 35 L57 28 Q62 9 50 9 Q38 9 43 28 L45 35 Z'}};
+const cv=$('dial'),cx=cv.getContext('2d'),face=document.createElement('canvas');let faceK='';
+const A0=Math.PI*.83,A1=Math.PI*2.17;
+function geo(w,h,e,D){const R=Math.min(w/2,h*.6)-6,sc=D.scale,max0=sc?sc[0]:Math.ceil(e.red/1000)+(e.red%1000?0:1),step=sc?sc[1]:max0>10?2:1,max=Math.ceil(max0/step)*step,top=sc?1:max*1000/e.red;
+ return{R,x:w/2,y:R+6,max,step,top,ang:q=>{const a=A0+(A1-A0)*q;return D.rev?3*Math.PI-a:a;}};} // q: 0 to 1 along the scale
+function metal(c,g,k){const m=c.createLinearGradient(g.x-g.R,g.y-g.R,g.x+g.R,g.y+g.R),s=k==='brass'?['#f6df9b','#8a6420','#e2bd62','#6e4d16','#f0d48a']:['#ffffff','#7d8388','#e7eaec','#5f656a','#f4f6f7'];s.forEach((q,i)=>m.addColorStop(i/4,q));return m;}
+function drawFace(c,w,h,e,D,g){const{R,x,y,max,step,ang}=g,font=(s,b,f)=>c.font=(b||600)+' '+s+'px '+(f||D.font),arc=(r,a,b)=>{c.beginPath();D.rev?c.arc(x,y,r,b,a):c.arc(x,y,r,a,b);};
+ c.save();const m=c.createRadialGradient(x,y,R*.1,x,y,R);m.addColorStop(0,D.f[0]);m.addColorStop(1,D.f[1]);c.fillStyle=m;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.clip();
+ if(D.brush){c.globalAlpha=.07;for(let i=0;i<90;i++){c.strokeStyle=i%2?'#fff':'#000';c.lineWidth=1;c.beginPath();c.arc(x,y,R*i/90,0,7);c.stroke();}c.globalAlpha=1;}
+ if(D.carbon){c.globalAlpha=.5;const s=Math.max(4,R*.035);for(let i=0;i*s<2*R;i++)for(let j=0;j*s<2*R;j++)if((i+j)%2){c.fillStyle='#22252b';c.fillRect(x-R+i*s,y-R+j*s,s,s);}c.globalAlpha=1;}
+ if(D.grid){c.strokeStyle=D.grid;c.lineWidth=1;for(let i=-6;i<=6;i++){c.beginPath();c.moveTo(x+i*R/6,y-R);c.lineTo(x+i*R/6,y+R);c.moveTo(x-R,y+i*R/6);c.lineTo(x+R,y+i*R/6);c.stroke();}}
+ if(D.holo){c.strokeStyle=D.holo;c.lineWidth=1;for(const q of[.36,.52,.58,.98]){c.setLineDash(q===.52?[R*.05,R*.04]:[]);c.beginPath();c.arc(x,y,R*q,0,7);c.stroke();}c.setLineDash([]);}
+ if(D.star){c.globalAlpha=.16;c.fillStyle='#fff';for(let i=0;i<16;i++){const a=i*Math.PI/8;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a-.07)*R,y+Math.sin(a-.07)*R);c.lineTo(x+Math.cos(a+.07)*R,y+Math.sin(a+.07)*R);c.fill();}c.globalAlpha=1;}
+ if(D.hex){c.strokeStyle='#3a3f14';c.lineWidth=1.5;for(const q of[.6,1.06]){c.beginPath();for(let i=0;i<7;i++){const a=i*Math.PI/3;c.lineTo(x+Math.cos(a)*R*q,y+Math.sin(a)*R*q);}c.stroke();}}
+ c.restore();
+ // rim
+ const zw=D.z==='chrome'||D.z==='brass'?R*.045:R*.022;c.lineWidth=zw;c.strokeStyle=D.z==='chrome'||D.z==='brass'?metal(c,g,D.z):D.z;c.beginPath();c.arc(x,y,R-zw/2,0,7);c.stroke();
+ if(D.ring){c.save();c.shadowColor=D.ring;c.shadowBlur=R*.09;c.strokeStyle=D.ring;c.lineWidth=R*.012;c.beginPath();c.arc(x,y,R*.6,Math.PI*.8,Math.PI*2.2);c.stroke();c.restore();}
+ if(D.stitch){c.strokeStyle='#e8c98e';c.lineWidth=Math.max(1.5,R*.012);c.setLineDash([R*.04,R*.03]);c.beginPath();c.arc(x,y,R*.915,0,7);c.stroke();c.setLineDash([]);}
+ if(D.rivet)for(let i=0;i<12;i++){const a=i*Math.PI/6+Math.PI/12;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(x+Math.cos(a)*R*.975,y+Math.sin(a)*R*.975,R*.012,0,7);c.fill();}
+ const o=.93;
+ // redline
+ if(!D.led&&D.ptr!=='seg'){c.lineWidth=R*.045;c.strokeStyle=D.r;arc(R*(D.stitch?.86:.915),ang(.94/g.top),ang(1));c.stroke();}
+ // marks and numbers
+ c.textAlign='center';c.textBaseline='middle';
+ if(D.words){for(const[t,q]of D.words){const a=ang(q);font(R*.098,D.w);c.fillStyle=D.n;c.fillText(t,x+Math.cos(a)*R*.655,y+Math.sin(a)*R*.7);}
+  for(const q of[0,.21,.47,.76,1]){const a=ang(q);c.strokeStyle=D.t;c.lineWidth=3;c.beginPath();c.moveTo(x+Math.cos(a)*R*.88,y+Math.sin(a)*R*.88);c.lineTo(x+Math.cos(a)*R*.78,y+Math.sin(a)*R*.78);c.stroke();}return;}
+ const sub=D.fine?5:2,big=max/step>10?1:step,seg=D.ptr==='seg'||D.ptr==='arc',r0=seg?.835:o,N=Math.round(max/big)*sub;
+ for(let i=0;i<=N;i++){const k=i*big/sub,M=i%sub===0,a=ang(k/max),C=Math.cos(a),s=Math.sin(a);if(seg&&!M&&!D.fine)continue;c.strokeStyle=D.t;c.lineWidth=M?(D.block?R*.032:D.fine?2:3):1.2;const r1=r0-(M?(seg?.05:D.block?.075:.1):seg?.025:.05);
+  c.beginPath();c.moveTo(x+C*R*r0,y+s*R*r0);c.lineTo(x+C*R*r1,y+s*R*r1);c.stroke();
+  if(M&&Math.abs(k/step-Math.round(k/step))<1e-6){font(R*(max>=80?.1:seg?.112:.13),D.w);c.fillStyle=k*g.top/max>=.94&&!sc0(D)?D.r==='#20261a'?D.n:D.r:D.n;const q=seg?.7:.73;c.fillText(k,x+C*R*q,y+s*R*q);}}
+}
+const sc0=D=>!!D.scale;
+function drawPic(c,id,D,x,y,w){const q=PIC[id],k=w/100;c.save();c.translate(x-w/2,y-18*k);c.scale(k,k);c.fillStyle=D.i;const p=new Path2D(q.p);c.fill(p,'evenodd');
+ for(const[a,b,r]of q.w||[]){c.fillStyle=D.f[0];c.beginPath();c.arc(a,b,r+1.6,0,7);c.fill();c.fillStyle=D.i;c.beginPath();c.arc(a,b,r,0,7);c.fill();c.fillStyle=D.f[0];c.beginPath();c.arc(a,b,r*.45,0,7);c.fill();}
+ c.fillStyle=D.i;for(const[a,b,r]of q.d||[]){c.beginPath();c.arc(a,b,r,0,7);c.fill();}if(q.b)c.fill(new Path2D(q.b));c.restore();}
+function draw(){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight,W=Math.round(w*r),H=Math.round(h*r),e=E(),D=DIAL[S.engine]||DIAL.v8;
+ if(!W||!H){requestAnimationFrame(draw);return;}
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}const g=geo(w,h,e,D),{R,x,y,ang}=g,K=S.engine+W+'x'+H+'@'+r;
+ // the face only changes with the sound or the screen, so it is drawn once and kept
+ if(K!==faceK){faceK=K;face.width=W;face.height=H;const c=face.getContext('2d');c.setTransform(r,0,0,r,0,0);drawFace(c,w,h,e,D,g);drawPic(c,S.engine,D,x,y-R*.45,R*.46);
+  cv.setAttribute('aria-label','Rev counter, gear and speed, styled for '+e.name);}
+ cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,W,H);cx.drawImage(face,0,0);cx.setTransform(r,0,0,r,0,0);
+ const font=(s,b)=>cx.font=(b||600)+' '+s+'px '+D.font,q=Math.max(0,Math.min(1,(on||auto!==null||want||ph?st.rpm:0)/e.red/g.top)),n=ang(q),band=(rr,lw,a,b,col)=>{cx.lineWidth=lw;cx.strokeStyle=col;cx.beginPath();D.rev?cx.arc(x,y,rr,b,a):cx.arc(x,y,rr,a,b);cx.stroke();};
  cx.textAlign='center';cx.textBaseline='middle';
- for(let k=0;k<=max;k+=.5){const m=k%1===0,c=Math.cos(ang(k)),s=Math.sin(ang(k));cx.strokeStyle='#e9e6dc';cx.lineWidth=m?3:1.2;cx.beginPath();cx.moveTo(x+c*R*.95,y+s*R*.95);cx.lineTo(x+c*R*(m?.85:.9),y+s*R*(m?.85:.9));cx.stroke();
-  if(m&&k%step===0){font(R*.13);cx.fillStyle='#e9e6dc';cx.fillText(k,x+c*R*.73,y+s*R*.73);}}
- const n=ang(Math.min(max,st.rpm/1000*(on||auto!==null||want||ph?1:0)));cx.strokeStyle='#ff5a3c';cx.lineWidth=R*.035;cx.lineCap='round';cx.beginPath();cx.moveTo(x+Math.cos(n)*R*.36,y+Math.sin(n)*R*.36);cx.lineTo(x+Math.cos(n)*R*.86,y+Math.sin(n)*R*.86);cx.stroke();cx.lineCap='butt';
- cx.fillStyle='#fff';font(R*.5,700);cx.fillText(st.gear,x,y-R*.1);
- font(R*.24,700);cx.fillText(S.vmax<=20?(showV*3.6).toFixed(1):Math.round(showV*3.6),x,y+R*.27);font(R*.1);cx.fillStyle='#bdb8a8';cx.fillText('km/h',x,y+R*.42);
- cx.fillStyle='#4a483f';cx.fillRect(x-R*.4,y+R*.52,R*.8,R*.05);cx.fillStyle='#ff5a3c';cx.fillRect(x-R*.4,y+R*.52,R*.8*st.load,R*.05);
+ if(D.ptr==='arc'){cx.globalAlpha=.18;band(R*.895,R*.07,ang(0),ang(1),D.t);cx.globalAlpha=1;if(q>.002){let col=D.p;if(D.p2){col=cx.createLinearGradient(x-R,y,x+R,y);col.addColorStop(0,D.p);col.addColorStop(1,D.p2);}band(R*.895,R*.07,ang(0),n,q*g.top>.94?D.r:col);}
+  cx.strokeStyle=D.g;cx.lineWidth=R*.02;cx.beginPath();cx.moveTo(x+Math.cos(n)*R*.845,y+Math.sin(n)*R*.845);cx.lineTo(x+Math.cos(n)*R*.945,y+Math.sin(n)*R*.945);cx.stroke();}
+ else if(D.ptr==='seg'){const N=D.led?30:40,s=1/N;for(let i=0;i<N;i++){const lit=q>(i+.35)*s,u=(i+.5)*s*g.top;cx.globalAlpha=lit?1:.16;band(R*.9,R*.085,ang(i*s+s*.12),ang((i+1)*s-s*.12),D.led?(u<.55?'#2fd35a':u<.86?'#ff2438':'#3f7bff'):u>.94?D.r:D.p);}cx.globalAlpha=1;}
+ else{const C=Math.cos(n),s=Math.sin(n),pt=(a,b)=>[x+C*R*a-s*R*b,y+s*R*a+C*R*b];cx.fillStyle=D.p;const t=D.ptr==='taper'?[.022,.006]:[.011,.007];cx.beginPath();cx.moveTo(...pt(.4,t[0]));cx.lineTo(...pt(.88,t[1]));cx.lineTo(...pt(.88,-t[1]));cx.lineTo(...pt(.4,-t[0]));cx.fill();}
+ cx.fillStyle=D.g;font(R*.42,700);cx.fillText(st.gear,x,y-R*.08);
+ if(over){cx.fillStyle='#d01212';cx.fillRect(x-R*.34,y+R*.125,R*.68,R*.335);cx.fillStyle='#fff';}
+ font(R*.24,700);cx.fillText(S.vmax<=20?(showV*3.6).toFixed(1):Math.round(showV*3.6),x,y+R*.25);font(Math.max(11,R*.09));cx.fillText(over?'over '+limit():'km/h',x,y+R*.395);cx.fillStyle=D.g;
+ cx.globalAlpha=.25;cx.fillRect(x-R*.4,y+R*.475,R*.8,R*.045);cx.globalAlpha=1;cx.fillStyle=D.p;cx.fillRect(x-R*.4,y+R*.475,R*.8*st.load,R*.045);
+ cx.fillStyle=D.n;font(Math.max(10,R*.068),600);cx.fillText(D.scale?D.scale[2]:'× 1000 RPM',x,y+R*.59);
  requestAnimationFrame(draw);}
 setInterval(()=>{if(!want&&!live)return;const age=performance.now()-last;$('dBad').textContent=parser.bad;if(!pk)return;
  $('dBat').textContent=pk.bat+'%'+(pk.charging?', charging':'');$('dFix').textContent=(pk.fix?'Locked, ':'Searching, ')+pk.sats+' satellites';
@@ -919,21 +1124,25 @@ setInterval(()=>{if(!want&&!live)return;const age=performance.now()-last;$('dBad
  if(live){if(lostT>1)say(lostMsg(),'bad');else if(age>1500||!fusion.good)say('The engine stays at idle until there is a GPS speed.');else if(pk.bat===0)say('RaceBox battery is flat. Disconnect and charge it.','bad');else if(hz<22&&times.length>20)say('Connected, but data is arriving at '+hz.toFixed(0)+' per second instead of 25. If recording is on in the RaceBox app, turn it off.');else say('');}save();},500);
 
 /* settings */
-for(const[t,k]of[['Petrol','ice'],['Electric','ev'],['Fantasy','retro']]){const g=document.createElement('optgroup');g.label=t;for(const[id,e]of Object.entries(ENGINES))if(e.kind===k||k==='retro'&&e.kind==='future')g.append(new Option(e.name,id));$('engine').append(g);}
+for(const[t,k]of[['Petrol','ice'],['Electric','ev'],['Fantasy','retro']]){const g=document.createElement('optgroup');g.label=t;for(const[id,e]of Object.entries(ENGINES))if(e.kind===k||k==='retro'&&(e.kind==='future'||e.kind==='fx'))g.append(new Option(e.name,id));$('engine').append(g);}
 EXH.forEach((t,i)=>$('exh').append(new Option(t,i)));$('exh').onchange=()=>{S.exh=+$('exh').value;save();ui();};$('modR').onclick=()=>{S.exh=2;S.size=100;S.lump=0;S.turbo=100;S.pop=4;save();ui();};
-$('engine').onchange=()=>{S.engine=$('engine').value;save();ui();};
-for(const b of $('part').children)b.onclick=()=>{S.part=+b.dataset.p;save();ui();};
-setInterval(()=>{if(!$('engD').open)return;const e=E(),ice=e.kind==='ice',n=(x,d=0)=>x.toFixed(d),R=[['Engine speed',n(Math.round(st.rpm/10)*10)+' rpm'],['Gear',st.gear],['Throttle',n(st.thr*100)+'%'],['Engine load',n(st.load*100)+'%']];
+$('engine').onchange=()=>{S.engine=$('engine').value;S.gset=null;save();ui();};
+for(const b of $('part').children)b.onclick=()=>{S.bal=+b.dataset.p;save();ui();};
+setInterval(()=>{if(!$('engD').open)return;const e=E(),ice=e.kind==='ice',n=(x,d=0)=>x.toFixed(d),D=DIAL[S.engine],R=[D.words?['Gait',st.rpm<e.red*.012?'Standing':[...D.words].reverse().find((q,i)=>st.rpm/e.red>=[.76,.47,.21,0][i])[0]]:D.scale?['Power',n(st.rpm/e.red*100)+'%']:['Engine speed',n(Math.round(st.rpm/10)*10)+' rpm'],['Gear',st.gear],['Throttle',n(st.thr*100)+'%'],['Engine load',n(st.load*100)+'%']];
  if(ice)R.push(['Intake pressure',n(st.map*101.3)+' kPa'],['Torque',n(st.torque)+' Nm'],['Power',n(st.power)+' kW'],['Exhaust gas',n(280+620*st.egt)+' °C'],['Oil warm-up',n(st.oil*100)+'%'],...(e.sc?[['Supercharger boost',n(st.boost*101.3)+' kPa'],['Supercharger speed',n(Math.round(st.rpm*e.sc[1]/100)*100)+' rpm']]:[]),...(e.turbo?[['Turbo boost',n(st.boost*101.3)+' kPa'],['Turbo speed',n(Math.round(st.spool*150)*1000)+' rpm']]:[]),['Ignition',st.cut?'Cut':st.over>0?'Overrun':'Firing']);
  if(live&&!ph)R.push(['Cornering',n(Math.abs(fusion.lat)/9.81,2)+' g'],['Road roughness',n(fusion.rough*100)+'%'],['Air density',n(st.baro*100)+'%']);
  $('engL').replaceChildren(...R.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d];}));},250);
-const F={turbo:v=>v==0?'Off':v+'%',size:v=>v+'%',lump:v=>v==0?'Standard':v<0?'Smoother':'Lumpier',vmax:v=>v+' km/h',sens:v=>v,hold:v=>v,smooth:v=>v,vol:v=>v+'%',pop:v=>v==0?'Off':v,lead:v=>v+' ms'};
-function ui(){$('walk').textContent=S.ride?'End walk and jog test and restore ride settings':'Set up a walk and jog test (15 km/h)';$('engine').value=S.engine;$('exh').value=S.exh;$('modD').hidden=E().kind!=='ice';$('turboW').hidden=!E().turbo&&!E().sc;$('turboT').textContent=E().sc?'Supercharger sound':'Turbo sound';$('turboN').textContent=E().sc?'The whine that rises with the revs.':'Spool whistle, and the whoosh when you lift off.';wire();{const n=PARTS(E().kind),B=$('part').children;B[0].textContent=n[0];B[1].textContent=n[1];for(const b of B)b.setAttribute('aria-pressed',+b.dataset.p===S.part);}
- for(const k in F){$(k).value=S[k];$(k+'O').textContent=F[k](S[k]);}const g=S.gears[S.engine]||E().gears;$('gears').value=g;$('gearsO').textContent=g;$('vehicle').value=S.vehicle;$('hills').checked=S.hills;}
-for(const k in F)$(k).oninput=()=>{S[k]=+$(k).value;save();ui();};
-const setV=x=>{S.vmax=Math.max(3,Math.min(100,x));save();ui();};$('vm').onclick=()=>setV(S.vmax-1);$('vp').onclick=()=>setV(S.vmax+1);
-$('walk').onclick=()=>{if(S.ride){S.vmax=S.ride[0];S.sens=S.ride[1];S.ride=null;}else{S.ride=[S.vmax,S.sens];S.vmax=15;S.sens=8;}save();ui();};
-$('gears').oninput=()=>{S.gears[S.engine]=+$('gears').value;save();ui();};$('vehicle').onchange=()=>{S.vehicle=$('vehicle').value;save();};$('hills').onchange=()=>{S.hills=$('hills').checked;save();};
+const F={bal:null,hcut:v=>v==0?'Off':'Above '+(cutHz()>=1000?(cutHz()/1000).toFixed(1)+' kHz':Math.round(cutHz()/10)*10+' Hz'),turbo:v=>v==0?'Off':v+'%',size:v=>v+'%',lump:v=>v==0?'Standard':v<0?'Smoother':'Lumpier',vmax:v=>v+' km/h',sens:v=>v,hold:v=>v,smooth:v=>v,vol:v=>v+'%',pop:v=>v==0?'Off':v,lead:v=>v+' ms'};
+const theme=()=>{document.documentElement.classList.toggle('dark',!!S.dark);$('theme').setAttribute('aria-pressed',!!S.dark);};$('theme').onclick=()=>{S.dark=!S.dark;save();theme();};theme();
+function ui(){$('walk').textContent=S.ride?'End walk and jog test and restore ride settings':'Set up a walk and jog test (15 km/h)';$('engine').value=S.engine;$('exh').value=S.exh;$('modD').hidden=E().kind!=='ice';$('turboW').hidden=!E().turbo&&!E().sc;$('turboT').textContent=E().sc?'Supercharger sound':'Turbo sound';$('turboN').textContent=E().sc?'The whine that rises with the revs.':'Spool whistle, and the whoosh when you lift off.';wire();{const n=PARTS(E().kind,E()),B=$('part').children;B[0].textContent=n[0];B[2].textContent=n[1];for(const b of B)b.setAttribute('aria-pressed',+b.dataset.p===S.bal);
+  const x=S.bal,q=100-Math.abs(x);$('balO').textContent=!x?'Both in full':q?n[x<0?1:0]+' at '+q+'%':n[x<0?0:1]+' only';$('balN').textContent='Left for '+n[0].toLowerCase()+', right for '+n[1].toLowerCase()+'.';$('hcutT').textContent='Reduce high sounds: '+n[0].toLowerCase();$('hcutN').textContent='Further right takes more hiss, whine and rasp out of the '+n[0].toLowerCase()+'. This does not change the '+n[1].toLowerCase()+'.';$('bal').setAttribute('aria-valuetext',$('balO').textContent);tone();}
+ for(const k in F){$(k).value=S[k];if(F[k])$(k+'O').textContent=F[k](S[k]);}const g=gearsNow();$('gears').value=g;$('gearsO').textContent=g+(S.gset?' (your choice)':'');$('gearsN').textContent=E().kind==='ice'?'Set from your top speed: 6 gears at 100 km/h, 3 at 50. Move this to choose your own. Changing the top speed or the sound sets it again.':'Electric and fantasy sounds start with 1 gear. Move this to choose your own. Changing the sound sets it back to 1.';{const L=limit();$('lim').max=S.vmax;$('lim').value=L;$('limO').textContent=L?L+' km/h':'Off';$('lim').setAttribute('aria-valuetext',$('limO').textContent);$('limN').textContent=L?'Beeps while you are over this speed, even with the engine off. It moves in step when you change the top speed.':'Move this to hear beeps when you go over a set speed.';}$('vehicle').value=S.vehicle;$('hills').checked=S.hills;}
+for(const k in F)$(k).oninput=()=>{S[k]=+$(k).value;if(k==='vmax')newTop();save();ui();};
+$('lim').oninput=()=>{S.lim=+$('lim').value/S.vmax;over=false;overT=0;save();ui();};$('lim').onchange=async()=>{if(!S.lim)return;await armAlarm();setTimeout(()=>{if(!over)beep();},120);}; // one sample of the alarm when it is set
+for(const b of ['connect','phone'])$(b).addEventListener('click',armAlarm);
+const setV=x=>{S.vmax=Math.max(3,Math.min(100,x));newTop();save();ui();};$('vm').onclick=()=>setV(S.vmax-1);$('vp').onclick=()=>setV(S.vmax+1);
+$('walk').onclick=()=>{if(S.ride){S.vmax=S.ride[0];S.sens=S.ride[1];S.ride=null;}else{S.ride=[S.vmax,S.sens];S.vmax=15;S.sens=8;}newTop();save();ui();};
+$('gears').oninput=()=>{S.gset=+$('gears').value;save();ui();};$('vehicle').onchange=()=>{S.vehicle=$('vehicle').value;save();};$('hills').onchange=()=>{S.hills=$('hills').checked;save();};
 ui();draw();
 </script>
 </body></html>
