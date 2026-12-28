@@ -109,7 +109,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 
 <section><h2>Ride</h2>
  <select id="vehicle" aria-label="Vehicle"><option value="board">Electric skateboard</option><option value="bike">Electric bicycle</option></select>
- <label class="s">Top speed<output id="vmaxO"></output><input type="range" id="vmax" min="3" max="100" step="1"><small>The gears are set around this speed, with a relaxed top gear. At 20 km/h or below, the app evens out your footsteps to suit walking and jogging.</small></label>
+ <label class="s">Top speed<output id="vmaxO"></output><input type="range" id="vmax" min="3" max="100" step="1"><small>The highest gear reaches the redline at this speed. At 20 km/h or below, the app evens out your footsteps to suit walking and jogging.</small></label>
  <div class="row" style="margin:-4px 0 12px"><button id="vm" aria-label="Lower top speed by 1">− 1 km/h</button><button id="vp" aria-label="Raise top speed by 1">+ 1 km/h</button></div>
  <button id="walk" style="width:100%;margin-bottom:18px"></button>
  <label class="s">Gears<output id="gearsO"></output><input type="range" id="gears" min="1" max="8" step="1"><small>Saved separately for each sound.</small></label>
@@ -180,7 +180,7 @@ const modify=(s,m)=>{if(s.kind!=='ice')return s;const k=m.size||1,L=Math.pow(k,.
  What leaves the intake mouth and the tailpipe is the sound. */
 class EngineDSP{
  constructor(sr,engines){this.sr=sr;this.E=engines;this.tg={rpm:0,thr:0,on:0,vol:.5,pop:.5,over:0,cut:0,crank:0,spool:0,boost:0,bov:0,rough:0,baro:1,egt:.3,a:1,b:1};
-  this.c={spool:0,boost:0,bov:0,rpm:0,thr:0,on:0,vol:.5,a:1,b:1,egt:.3,rough:0,baro:1};this.seed=12345;this.ping=0;this.pp=0;this.T=EngineDSP.T||[1,1000,280,.05,2,5,.02];this.live=this.quiet=this.stale=this.back=0;this.r1=this.h1=0;this.lev=.1;this.lv2=.1;this.m={};this.id='v8';this.set('v8');}
+  this.c={spool:0,boost:0,bov:0,rpm:0,thr:0,on:0,vol:.5,a:1,b:1,egt:.3,rough:0,baro:1};this.seed=12345;this.ping=0;this.pp=0;this.live=this.quiet=this.stale=this.back=0;this.r1=this.h1=0;this.lev=.1;this.lv2=.1;this.m={};this.id='v8';this.set('v8');}
  rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x;return x/2147483648;}
  gs(){return(this.rnd()+this.rnd()+this.rnd())*.95;}
  set(id){const s=modify(this.E[id],this.m);this.id=id;this.s=s;this.fade=0;this.i=0;this.ph=new Float64Array(16);this.z=new Float64Array(40);
@@ -195,10 +195,10 @@ class EngineDSP{
   this.xl=s.fires.map((_,k)=>s.ex[0]*(s.hl?s.hl[k]:1+.05*Math.sin(k*2.4+1)));this.il=s.fires.map((_,k)=>s.in[0]*(1+.03*Math.sin(k*1.7)));
   this.Sr=area(s.ex[1]);this.Sp=area(s.ex[3]);this.Si=area(s.in[1]);this.Sd=area(s.in[5]);
   const mk=n=>new Float32Array(n*D);this.eo=mk(N);this.ei=mk(N);this.ino=mk(N);this.ini=mk(N);this.elp=new Float64Array(N);this.ilp=new Float64Array(N);
-  this.pa=[0,1,2,3,4,5].map(()=>mk(2));this.pl=new Float64Array(16);this.tz=null;this.tf=new Float64Array(2);this.pma=.5;this.pms=0;this.n5=this.n6=this.pda=this.thp=this.ths=this.tha=this.cb=this.n3=this.n4=0;this.st=null;this.tb=0;this.duo=mk(1);this.dui=mk(1);this.dl=0;
+  this.pa=[0,1,2,3,4,5].map(()=>mk(2));this.pl=new Float64Array(16);this.tz=null;this.tf=new Float64Array(2);this.tb=0;this.duo=mk(1);this.dui=mk(1);this.dl=0;
   this.Pm=.5;this.sw=0;this.swa=0;this.pop=new Float64Array(2);this.popn=new Float64Array(2);this.popl=new Float64Array(2);this.heat=0;this.drift=0;this.dr2=0;
   // engine block: how the metal rings when a cylinder fires or a valve shuts
-  const big=Math.pow(this.vd/5e-4,-.33);this.md=[[90,.8,.5],[210,.9,.6],[520,1,.9],[1150,1.1,1],[2300,1.2,.7],[4200,1.3,.35]].map(([f,q,g])=>{const w=2*Math.PI*Math.min(f*big,this.sr*.4)/this.sr,r=Math.exp(-w/(2*q));return{a:2*r*Math.cos(w),b:-r*r,g:g*(1-r),x:0,y:0};});
+  const big=Math.pow(this.vd/5e-4,-.33);this.md=[[95,1.1,.12],[210,1.6,.16],[430,4,.5],[980,6,.6],[1750,8,.5],[3100,9,.34],[5200,8,.2]].map(([f,q,g])=>{const w=2*Math.PI*Math.min(f*big,this.sr*.4)/this.sr,r=Math.exp(-w/(2*q));return{a:2*r*Math.cos(w),b:-r*r,g:g*(1-r),x:0,y:0};});
   this.hit=0;this.hitn=0;this.gw=0;this.vk=Math.sqrt(101325*2);}
  msg(m){if(m.mod&&(m.mod.size!==this.m.size||m.mod.lump!==this.m.lump||m.mod.ex!==this.m.ex)){this.m=m.mod;if(this.s.kind==='ice')this.next=this.next||this.id;}if(m.engine&&m.engine!==this.id)this.next=m.engine;else if(m.engine&&this.next&&this.next!==m.engine)this.next=m.engine;if(m.mod)this.m.turbo=m.mod.turbo;if(m.ping)this.ping=1;
   if(m.live){if(this.stale){if(this.quiet>.1*this.sr)this.back=0;if(++this.back<9){this.quiet=0;return;}this.stale=0;}this.live=1;this.quiet=0;}Object.assign(this.tg,m);}
@@ -236,7 +236,7 @@ class EngineDSP{
    else this.fired[k]=0;
    if(inO){const l=Math.sin(Math.PI*(th-io)/(cam[3]-io)),A=Ai*l*Math.min(1,l*1.25)*this.breath[k]*this.bv[k],K=this.vk/1.086*A,K2=K*K,Z=this.Zi,d=1+2*pj-P,ad=d<0?-d:d;
     let q=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*ad))*.5;const lim=ad*V/(1.35*Math.max(.3,P)*dt)*.7;if(q>lim)q=lim;Qi=d<0?-q:q;this.cl[k]=1;}
-   else if(this.cl[k]){this.cl[k]=0;this.bv[k]=1+.05*this.gs();this.piv[k]=P*V/(this.vd+this.vc)*1.08;this.hitn+=.07+.14*rf;}
+   else if(this.cl[k]){this.cl[k]=0;this.bv[k]=1+.05*this.gs();this.piv[k]=P*V/(this.vd+this.vc)*1.08;this.hitn+=.16*rf;}
    if(exO||inO){P+=1.35*P/V*(-dV-Qx/(.35+.65*P)*dt+Qi*dt);if(P<.05)P=.05;else if(P>12)P=12;this.P[k]=P;}
    if(s.two){ // crankcase pump behind a reed valve, emptied into the cylinder near the bottom of the stroke
     let R=this.Pc[k];const Vc=this.vd*(2.4-x),d=1+2*pj-R;if(d>0){const K=this.vk/1.086*Ai*.5,K2=K*K,Z=this.Zi;let q=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*d))*.5;const lim=d*Vc/(1.35*R*dt)*.7;Qi=q>lim?lim:q;}
@@ -245,7 +245,7 @@ class EngineDSP{
    if(th<dg){ // spark
     const lo=1-Math.min(1,c.thr*1.6+rf*.7),v=s.ccv*(.45+lo*1.4);let b=this.even[k]*(1+v*this.gs());if(lo>.6&&this.rnd()>.965)b*=.35; // the odd weak burn at idle
     if(this.coast&&!t.crank)b=this.rnd()>.55?.35:0;if(t.cut)b=0;if(!this.burn)this.burn=new Float64Array(N);this.burn[k]=b<0?0:b;
-    const kick=b*this.piv[k];this.sw+=s.shake*kick*8/N*Math.pow(s.idle/Math.max(s.idle,rpm),1.2)*3;this.hit+=kick*(.35+.65*c.thr);{const wk=1+.55*Math.cos(k*2.4+.6);this.thp+=kick*wk*(1+.35*this.gs());this.cb+=kick*(.5+.5*c.thr)*wk*(1+.5*this.gs());}this.hitn+=kick*.55;}
+    const kick=b*this.piv[k];this.sw+=s.shake*kick*8/N*Math.pow(s.idle/Math.max(s.idle,rpm),1.2)*3;this.hit+=kick*(.35+.65*c.thr);this.hitn+=kick*.55;}
    this.eo[o+i]=pi+this.Zr*Qx;this.ino[o+i]=pj-this.Zi*Qi;
    // far ends
    let pe=this.eo[o+((i-nx)&M)]*(1-fx)+this.eo[o+((i-nx-1)&M)]*fx;this.ej=this.ej||new Float64Array(16);this.ej[k]=pe;ex[s.fires[k][1]]+=pe;
@@ -255,28 +255,12 @@ class EngineDSP{
   let qt=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*ad))*.5;const lm=ad*Vp/(1.4*dt)*.5;if(qt>lm)qt=lm;if(d<0)qt=-qt;
   this.Pm+=1.4/Vp*(qt*c.baro+this.Pm*qin)*dt;if(this.Pm<.12)this.Pm=.12;else if(this.Pm>3)this.Pm=3;
   const jet=qt/(this.Kt/this.vk*1.086+1e-9)/330;this.nt=(this.nt||0)+(nz-(this.nt||0))*.2;this.nu=(this.nu||0)+(this.nt-(this.nu||0))*.2; // air rushing past the throttle plate
-  this.duo[i]=pu-Z*qt+this.nu*jet*jet*.0006*this.T[3]*(1-.5*c.thr);
-  const pd=this.duo[(i-nd)&M]*(1-fd)+this.duo[(i-nd-1)&M]*fd,wa=1-Math.exp(-2*Math.PI*Math.min(sr*.4,343/(2.6*s.in[5]/1000*1.6))*dt);this.dl+=(pd-this.dl)*wa;const ro=-this.dl*.86;this.dui[i]=ro;
-  const qm=(pd-ro)/Z,ua=qm/this.Sd;let oa=(qm-(this.qm||0))*sr;this.qm=qm;this.ni=(this.ni||0)+(nz2-(this.ni||0))*.4;oa+=this.ni*ua*ua*(ua<0?.004:.0016)*sr*this.Sd*.022*this.T[3];
-  this.n5=(this.n5||0)+(nz2-(this.n5||0))*.16;this.n6=(this.n6||0)+(this.n5-(this.n6||0))*.16;const pg=pd-(this.pda=(this.pda||0)+(pd-(this.pda||0))*.002);const pq=this.Pm-(this.pma+=(this.Pm-this.pma)*dt*45),lo2=1-Math.min(1,c.thr*1.15);this.pms+=(pq-this.pms)*Math.min(1,dt*3800);
-  // at small throttle openings most of what you hear comes through the plenum walls; opened up, the mouth takes over
-  oa=oa*this.T[0]*(1+5*lo2*lo2)+(this.pms*this.T[2]+(pq+pg*2)*this.n6*this.T[1]*1.7*N/(N+3))*(1+1.5*lo2);
+  this.duo[i]=pu-Z*qt+this.nu*jet*jet*.0006*(1-.5*c.thr);
+  const pd=this.duo[(i-nd)&M]*(1-fd)+this.duo[(i-nd-1)&M]*fd,wa=1-Math.exp(-2*Math.PI*Math.min(sr*.4,343/(2.6*s.in[5]/1000*1.6))*dt);this.dl+=(pd-this.dl)*wa;const ro=-this.dl*.97;this.dui[i]=ro;
+  const qm=(pd-ro)/Z,ua=qm/this.Sd;let oa=(qm-(this.qm||0))*sr;this.qm=qm;this.ni=(this.ni||0)+(nz2-(this.ni||0))*.4;oa+=this.ni*ua*ua*(ua<0?.004:.0016)*sr*this.Sd*.022;
   // metal: firing pressure and valve gear ring the block
-this.thp*=1-dt*110;this.ths+=(this.thp-this.ths)*Math.min(1,dt*650);this.cb*=1-dt*420;this.n3+=(nz-this.n3)*.13;this.n4+=(this.n3-this.n4)*.13;this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.rough*.12;let me=0;for(const m of this.md){const y=m.a*m.x+m.b*m.y+xh*m.g;m.y=m.x;m.x=y;me+=y*this.T[6];}
-  let stt=0;{const S=this.st||(this.st=new Float64Array(16));if(t.crank){
-    if(!S[0]){S[0]=1;S[1]=1;S[2]=.55;} // solenoid throws the gear in with a clunk
-    const cp=(this.cyc/this.deg*N+.35)%1,sq=cp*cp*cp; // load rises as a piston comes up on compression, then lets go
-    S[2]+=((1-.2*sq*Math.min(1,4/N+.35)+this.dr2*2)-S[2])*dt*45;if(cp<S[15])this.hit+=.55+.25*nz;S[15]=cp; // the motor sags under it
-    S[3]+=(nz-S[3])*.02;S[4]+=(3.35*S[2]*128+S[3]*160)*dt;if(S[4]>=1){S[4]-=1+.30*this.rnd();S[5]=.55+.45*this.rnd();S[6]=1;} // each tooth lands a little differently
-    S[7]+=(3.35*S[2]*128/9.6*(1+S[3]*.3))*dt;if(S[7]>1)S[7]-=1; // pinion turning: an off-centre wobble
-    S[6]*=1-dt*2300;}
-   else if(S[0]){S[0]=0;S[6]=0;S[8]=0;S[4]=0;S[1]=.4;}
-   S[1]*=1-dt*70;S[8]*=t.crank?1:1-dt*60;
-   const ex0=t.crank?(S[6]*S[5]*.8+nz2*(.30+.34*(((this.cyc/this.deg*N+.35)%1)**3)))*(.3+1.1*(((this.cyc/this.deg*N+.35)%1)**3)):0,kick=S[1]>.02?S[1]*nz*.9:0,x0=ex0+kick;
-   // heard through the bell housing: a few broad, dull resonances
-   let o=0;for(const[q,f0,rr,g]of[[9,260,.972,1],[11,620,.955,.8],[13,1350,.93,.5]]){const y=2*rr*Math.cos(6.28318*f0*dt)*S[q]-rr*rr*S[q+1]+x0*(1-rr)*g*2.2;S[q+1]=S[q];S[q]=y;o+=y;}
-   stt=o*.42;me+=stt;}
-  this.stt=stt;me+=(this.ths-(this.tha+=(this.ths-this.tha)*dt*25))*this.T[4]+this.n4*this.cb*this.T[5];
+this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.rough*.12;let me=0;for(const m of this.md){const y=m.a*m.x+m.b*m.y+xh*m.g;m.y=m.x;m.x=y;me+=y;}
+  if(t.crank){this.gs2=((this.gs2||0)+rpm/60*131*dt)%1;me+=(Math.sin(6.28318*this.gs2)+.5*Math.sin(12.566*this.gs2+1))*.055*(1+(this.P[0]-1)*.25)+nz*.012;} // starter motor teeth on the ring gear
   
   // exhaust: header junction, pipe, muffler, tailpipe
   this.clus=(this.clus||0)*(1-dt*7);const hx=t.over>0?1:0;this.heat+=((hx?t.over:0)-this.heat)*dt*30;let ob=0;const e=s.ex,F=this.fc,Yc=Yp*e[5],pa=this.pa,pl=this.pl;
@@ -298,7 +282,7 @@ this.thp*=1-dt*110;this.ths+=(this.thp-this.ths)*Math.min(1,dt*650);this.cb*=1-d
    // turbulence follows the gas speed, so the hiss breathes with every pulse
    pl[q+6]+=((b?nz2:nz)-pl[q+6])*.5;pl[q+7]+=(pl[q+6]-pl[q+7])*.06;const V=vel<0?-vel*.4:vel;y+=(pl[q+6]-pl[q+7])*(V*V*(1+V*.004)+V*8)*this.Sp*sr*2.6e-5;ob+=y*(b?.86:1);}
   // turbo: the compressor wheel's whistle, its rush of air, and the valve that dumps the boost when you lift off
-  let tb=0;if(s.turbo){const z=this.tz||(this.tz=new Float64Array(10)),q=c.spool,N=q*(1800+q*2900)*s.turbo[2];
+  let tb=0;if(s.turbo){const z=this.tz||(this.tz=new Float64Array(10)),q=c.spool,N=q*(2100+q*3600)*s.turbo[2];
    z[0]+=(nz-z[0])*7e-4;z[1]+=(nz2-z[1])*2e-3;const w=N*(1+z[0]*.35);z[2]+=w*dt;if(z[2]>1)z[2]-=1;z[3]+=w*1.006*dt+z[1]*2e-4;if(z[3]>1)z[3]-=1;
    // narrow band of air noise riding on the same pitch, so it whistles like air and not like a test tone
    const R=.985,k=2*R*Math.cos(6.28318*Math.min(.45,N*dt)),y=k*z[4]-R*R*z[5]+nz2*(1-R)*2;z[5]=z[4];z[4]=y;z[6]+=(nz-z[6])*.35;const air=nz-z[6],g=q*q;
@@ -334,10 +318,10 @@ this.thp*=1-dt*110;this.ths+=(this.thp-this.ths)*Math.min(1,dt*650);this.cb*=1-d
    const s=this.s,rf=Math.min(1.05,c.rpm/s.red);if(s.kind==='ice')this.ice();else if(s.kind==='ev')this.ev();else this.ret();
    // two microphones: one at the engine, one at the tailpipe
    const m0=s.mix[0],m1=s.mix[1];let a=this.oa*m0+this.om*(s.mech||0)*.5,b=this.ob*m1;const tb=s.turbo?this.tb:0;
-   f[0]+=(a-f[0])*.002;f[1]+=(b-f[1])*.002;a-=f[0];b-=f[1];if(s.kind==='ice'){f[4]+=(b-f[4])*Math.min(.5,1600/sr);b=b*.5+f[4]*2.6;b+=this.stt*.12;}f[2]+=(a-f[2])*.55;f[3]+=(b-f[3])*.62;this.gu=(this.gu||0)+(this.rnd()-(this.gu||0))*9e-5;const gu=1+this.gu*6;a=f[2]*c.a*gu;b=f[3]*c.b*gu;
+   f[0]+=(a-f[0])*.002;f[1]+=(b-f[1])*.002;a-=f[0];b-=f[1];if(s.kind==='ice'){f[4]+=(b-f[4])*Math.min(.5,1600/sr);b=b*.5+f[4]*2.6;}f[2]+=(a-f[2])*.55;f[3]+=(b-f[3])*.62;this.gu=(this.gu||0)+(this.rnd()-(this.gu||0))*9e-5;const gu=1+this.gu*6;a=f[2]*c.a*gu;b=f[3]*c.b*gu;
    // recording level: quiet idle is lifted and full throttle held back, as a real camera or microphone does, but the hits stay
    const ice=s.kind==='ice',lv=(x,l)=>{const y=x<0?-x:x;return l+(y-l)*(y>l?1/(sr*.03):1/(sr*.35));},gain=l=>(ice?.085+.075*c.thr+.04*rf:.13)/Math.pow(l+.0015,ice?.8:.35)*(ice?1.504:4.8);
-   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=.5+.5/(1+Math.min(c.a,c.b));a=a*gain(this.lev)*both+tb*c.a*.52;b=b*gain(this.lv2)*both+tb*c.b*.2;
+   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=.5+.5/(1+Math.min(c.a,c.b));a=a*gain(this.lev)*both+tb*c.a*.62;b=b*gain(this.lv2)*both+tb*c.b*.2;
    if(this.ping>0){this.pp+=TP*1800/sr;a=a*.1+Math.sin(this.pp)*this.ping*this.ping*.9;b*=.1;this.ping-=1/(sr*.03);c.pv=1;}else c.pv=0;
    if(!(a-a===0&&b-b===0)){a=b=0;this.lev=this.lv2=.1;this.gu=0;for(const k in c)if(!(c[k]-c[k]===0))c[k]=0;this.set(this.id);} // never let one bad sample silence the ride
    const g=c.vol*c.vol*2.4*this.fade*(c.pv?1:c.on);if(ox){const q=x=>x>1.2?1.2+Math.tanh((x-1.2)*.7):x<-1.2?-1.2+Math.tanh((x+1.2)*.7):x;out[j]=q(a*g);ox[j]=q(b*g);}else{const y=(a+b)*g,p=y<0?-y:y;out[j]=p<.6?y:(y<0?-1:1)*(.6+.39*Math.tanh((p-.6)/.39));}
@@ -577,7 +561,7 @@ class Drivetrain{
  constructor(){this.g=1;this.rpm=0;this.thr=0;this.hold=0;this.since=9;this.shift=0;this.over=0;this.heat=0;this.t=0;this.egt=.1;this.oil=0;this.tx=0;this.tv=0;this.lt=0;this.lim=0;this.spool=this.bst=this.bov=0;this.pt=0;this.x={};}
  res(v,o,slope){const V=VEHICLES[o.vehicle];return v>.2?V.crr*9.81+.5*1.2*V.cda*v*v/V.m+9.81*(o.hills?slope:0)+.06*Math.abs(this.x.lat||0):0;}
  avail(v,o){const am=(.74-.055*o.sens)*9.81*Math.max(.15,Math.min(1,o.vmax/25)),x=Math.min(1,v/(o.vmax/3.6));return am*(1-.45*x)+this.res(v,o,0);}
- ratios(o){const N=o.gears,sp=[1,1.9,2.7,3.4,4,4.5,5,5.5][N-1];return Array.from({length:N},(_,i)=>o.vmax/3.6*(N>1&&!o.low?1.2:1)*Math.pow(sp,-(1-Math.pow(i/Math.max(1,N-1),.85))*(N>1?1:0)));}
+ ratios(o){const N=o.gears,sp=[1,1.9,2.7,3.4,4,4.5,5,5.5][N-1];return Array.from({length:N},(_,i)=>o.vmax/3.6*Math.pow(sp,-(1-Math.pow(i/Math.max(1,N-1),.85))*(N>1?1:0)));}
  step(dt,v,a,slope,o,e,x){ // x: cornering m/s2, road roughness 0 to 1 and altitude m, from the RaceBox
   this.x=x||{};const ice=e.kind==='ice',baro=Math.exp(-Math.max(-300,Math.min(5000,this.x.alt||0))/8434);
   this.t+=dt;this.since+=dt;
@@ -626,7 +610,7 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=21;$('verN').textContent='Version '+VERSION;
+const VERSION=20;$('verN').textContent='Version '+VERSION;
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
@@ -823,7 +807,7 @@ function testStep(dt,o){if(auto!==null){auto+=dt;let t=auto,i=0;while(i<DEMO.len
 
 /* main loop */
 const LOST=10; // seconds without a signal before the engine cuts out
-let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,crankT=1,off0=9,srcK='',holdV=0,lostT=0,lostN=0,had=false,gone=false,lk=1;
+let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,off0=9,srcK='',holdV=0,lostT=0,lostN=0,had=false,gone=false,lk=1;
 function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
  if(ph){phoneStep();const f=ph.f;v=f.v;a=f.a;sl=0;}
  else if(want||live){if(bg)bgStep();const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
@@ -841,11 +825,11 @@ function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performan
  showV=v;st=drive.step(dt,Math.max(0,v+(v>.15?a*S.lead/1000:0)),a,sl,o,E(),!ph&&live?{lat:fusion.lat,rough:o.low?0:fusion.rough,alt:fusion.alt}:{});
  let rpm=st.rpm,cut=st.cut,crank=0,run=on?1:0;
  if(E().kind==='ice'){ // starter, catch and flare; run-down when switched off
-  if(on){run0+=dt;off0=0;if(run0<=dt*1.5)crankT=.75+.45*Math.random();if(run0<crankT){rpm=205;crank=1;cut=run0<crankT-.16?1:0;}else if(run0<crankT+1.6){const u=run0-crankT;rpm=Math.max(rpm*Math.min(1,u*3),205+(E().idle*(1+.5*Math.exp(-Math.max(0,u-.3)*2.6))-205)*Math.min(1,u/.32)**1.4);}}
+  if(on){run0+=dt;off0=0;if(run0<.75){rpm=230+35*Math.sin(run0*40);cut=1;crank=1;}else if(run0<2.2){const u=run0-.75;rpm=Math.max(rpm,E().idle*(u<.18?.35+u*6.6:1+.55*Math.exp(-(u-.18)*3)));}}
   else{off0+=dt;if(run0>1&&off0<.55){run=1;cut=1;rpm*=Math.max(.05,1-off0/.6);}else run0=0;}}
  else run0=0;
  if(lk<1){rpm*=lk;run=run&&lk>.02?1:0;if(gone){cut=1;crank=0;st.over=st.bov=st.boost=st.spool=0;}st={...st,rpm,thr:gone?0:st.thr,load:gone?0:st.load};}
- send({live:1,engine:S.engine,spool:crank?0:st.spool,boost:st.boost,bov:st.bov,rpm,thr:crank?.12:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump,turbo:S.turbo/100},a:S.part===2?0:1,b:S.part===1?0:1,on:run,vol:S.vol/100,pop:S.pop/10});}
+ send({live:1,engine:S.engine,spool:crank?0:st.spool,boost:st.boost,bov:st.bov,rpm,thr:crank?.15:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump,turbo:S.turbo/100},a:S.part===2?0:1,b:S.part===1?0:1,on:run,vol:S.vol/100,pop:S.pop/10});}
 setInterval(tick,12);
 
 const lostMsg=()=>gone?'GPS signal lost. The engine has cut out until it returns.':'GPS signal lost. The engine cuts out in '+Math.ceil(LOST-lostT)+' s unless it returns.';
