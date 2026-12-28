@@ -610,7 +610,7 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=22;$('verN').textContent='Version '+VERSION;
+const VERSION=23;$('verN').textContent='Version '+VERSION;
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
@@ -654,6 +654,7 @@ process(i,o){const c=o[0];this.d.render(c[0],c[0].length,c[1]);return true;}}reg
 async function wake(){try{lock=await navigator.wakeLock.request('screen');}catch(e){}}
 $('start').onclick=async()=>{if(starting)return;starting=true;
  try{if(!ctx)await makeAudio();if(ctx.state!=='running')ctx.resume();on=!on;$('start').textContent=on?'Stop engine':'Start engine';$('start').classList.toggle('on',on);
+  stopR=on?0:st.rpm;off0=on?9:0;run0=0;if(!on){stopAuto();setThr(0);}if(!want&&!live&&!ph){tv=ta=glide=ga=0;const oil=drive.oil;Object.assign(drive,new Drivetrain(),{oil});}
   if(on)wake();else if(lock){lock.release();lock=null;}}
  catch(e){ctx=null;say('Sound could not start: '+e.message,'bad');}starting=false;};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on){ctx.resume();wake();}});
@@ -807,11 +808,11 @@ function testStep(dt,o){if(auto!==null){auto+=dt;let t=auto,i=0;while(i<DEMO.len
 
 /* main loop */
 const LOST=10; // seconds without a signal before the engine cuts out
-let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,off0=9,srcK='',holdV=0,lostT=0,lostN=0,had=false,gone=false,lk=1;
+let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,off0=9,stopR=0,srcK='',holdV=0,lostT=0,lostN=0,had=false,gone=false,lk=1;
 function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
  if(ph){phoneStep();const f=ph.f;v=f.v;a=f.a;sl=0;}
  else if(want||live){if(bg)bgStep();const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
- else[v,a,sl]=testStep(dt,o);
+ else[v,a,sl]=on?testStep(dt,o):[0,0,0];
  // signal lost after we had it: the engine dies at once instead of holding its last note, and picks up again when the signal returns
  {const k=ph?'p':want||live?'r':'';if(k!==srcK){srcK=k;had=gone=false;}}
  let miss=false;
@@ -824,10 +825,10 @@ function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performan
  glide=Math.max(0,glide+a*dt);glide+=(v-glide)*(1-Math.exp(-dt/(live||ph?.03+.01*S.smooth:.01)));if(v===0&&glide<.05)glide=0;v=glide;ga+=(a-ga)*(1-Math.exp(-dt/.03));a=ga;
  showV=v;st=drive.step(dt,Math.max(0,v+(v>.15?a*S.lead/1000:0)),a,sl,o,E(),!ph&&live?{lat:fusion.lat,rough:o.low?0:fusion.rough,alt:fusion.alt}:{});
  let rpm=st.rpm,cut=st.cut,crank=0,run=on?1:0;
- if(E().kind==='ice'){ // starter, catch and flare; run-down when switched off
-  if(on){run0+=dt;off0=0;if(run0<.75){rpm=230+35*Math.sin(run0*40);cut=1;crank=1;}else if(run0<2.2){const u=run0-.75;rpm=Math.max(rpm,E().idle*(u<.18?.35+u*6.6:1+.55*Math.exp(-(u-.18)*3)));}}
-  else{off0+=dt;if(run0>1&&off0<.55){run=1;cut=1;rpm*=Math.max(.05,1-off0/.6);}else run0=0;}}
- else run0=0;
+ if(on&&E().kind==='ice'){ // starter, catch and flare; run-down when switched off
+  {run0+=dt;if(run0<.75){rpm=230+35*Math.sin(run0*40);cut=1;crank=1;}else if(run0<2.2){const u=run0-.75,fl=E().idle*(u<.18?.35+u*6.6:1+.55*Math.exp(-(u-.18)*3));rpm=Math.max(fl,fl+(rpm-fl)*Math.min(1,Math.max(0,(u-.2)/.8)));}}}
+ else if(!on){off0+=dt;crank=0;cut=1;const k=Math.max(0,1-off0/.6);run=k>.03&&stopR>0?1:0;rpm=stopR*k;}
+ st={...st,rpm};if(!on)st={...st,thr:0,load:0,over:0,spool:0,boost:0,bov:0,torque:0,power:0,cut:1,gear:drive.g&&showV<.3?'N':st.gear};
  if(lk<1){rpm*=lk;run=run&&lk>.02?1:0;if(gone){cut=1;crank=0;st.over=st.bov=st.boost=st.spool=0;}st={...st,rpm,thr:gone?0:st.thr,load:gone?0:st.load};}
  send({live:1,engine:S.engine,spool:crank?0:st.spool,boost:st.boost,bov:st.bov,rpm,thr:crank?.15:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump,turbo:S.turbo/100},a:S.part===2?0:1,b:S.part===1?0:1,on:run,vol:S.vol/100,pop:S.pop/10});}
 setInterval(tick,12);
