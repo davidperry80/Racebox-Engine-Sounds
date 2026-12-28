@@ -11,7 +11,7 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:520px;margin:0 auto;padding:12px 16px 40px}
-#ver{display:flex;gap:12px;align-items:center;margin:0 0 8px;font-size:16px}#ver b{font-size:20px;margin-left:auto}#ver button{min-height:44px;padding:4px 12px;font-size:15px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
+#ver{display:flex;gap:12px;align-items:center;margin:0 0 8px;font-size:16px}#ver b{font-size:20px;margin-left:auto}#ver button{min-height:44px;padding:4px 12px;font-size:15px}#updated{margin:-6px 0 10px;color:var(--dim);font-size:14px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
 #dial{display:block;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/.8}
 button,select,input{font:inherit;color:inherit}
 button{border:1.5px solid var(--ink);background:transparent;border-radius:8px;min-height:48px;padding:8px 14px;font-weight:600;cursor:pointer}
@@ -60,6 +60,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 </head>
 <body><main>
 <header id="ver"><span>Ride Engine</span><b id="verN"></b><button id="reload">Refresh</button></header>
+<p id="updated"></p>
 <button id="upd" class="primary" hidden></button>
 <canvas id="dial" role="img" aria-label="Rev counter, gear and speed"></canvas>
 <button id="start" class="primary" style="width:100%;margin-bottom:10px">Start engine</button>
@@ -647,7 +648,7 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=27;$('verN').textContent='Version '+VERSION;
+const VERSION=28,UPDATED='28 December 2026, 6:09 pm';$('verN').textContent='Version '+VERSION;$('updated').textContent='Last updated '+UPDATED+' (Sydney time)';
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
