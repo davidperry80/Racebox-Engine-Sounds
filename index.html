@@ -37,6 +37,8 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:8
 #brake.on{background:var(--red);border-color:var(--red);color:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:15px}
 dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#gps{margin-top:6px}#gps[hidden]{display:none}.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.big b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.big span{font-size:14px;color:var(--dim)}
+#trace{display:block;width:100%;height:90px;margin:10px 0}
 p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 </style>
 </head>
@@ -50,11 +52,19 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <div class="row"><button id="brake">Hold to brake</button><button id="auto">Run demo ride</button></div>
 </div>
 
+<div id="gps" hidden>
+ <div class="big"><div><b id="gSpd">–</b><span>GPS km/h</span></div><div><b id="gSat">–</b><span>satellites</span></div><div><b id="gAcc">–</b><span>speed error, km/h</span></div></div>
+ <canvas id="trace" role="img" aria-label="GPS speed over the last 30 seconds"></canvas>
+ <dl><dt>GPS lock</dt><dd id="gFix">–</dd><dt>Position error</dt><dd id="gH">–</dd><dt>Acceleration</dt><dd id="gA">–</dd><dt>Heading</dt><dd id="gHd">–</dd><dt>Altitude</dt><dd id="gAlt">–</dd><dt>Slope</dt><dd id="gSl">–</dd><dt>Position</dt><dd id="gPos">–</dd></dl>
+</div>
+
 <section><h2>Sound</h2><div id="sounds"></div></section>
 
 <section><h2>Ride</h2>
  <select id="vehicle" aria-label="Vehicle"><option value="board">Electric skateboard</option><option value="bike">Electric bicycle</option></select>
- <label class="s">Top speed<output id="vmaxO"></output><input type="range" id="vmax" min="25" max="100" step="5"><small>The highest gear reaches the redline at this speed.</small></label>
+ <label class="s">Top speed<output id="vmaxO"></output><input type="range" id="vmax" min="3" max="100" step="1"><small>The highest gear reaches the redline at this speed. At 15 km/h or below, the app uses smoothed GPS speed to suit walking.</small></label>
+ <div class="row" style="margin:-4px 0 12px"><button id="vm" aria-label="Lower top speed by 1">− 1 km/h</button><button id="vp" aria-label="Raise top speed by 1">+ 1 km/h</button></div>
+ <button id="walk" style="width:100%;margin-bottom:18px"></button>
  <label class="s">Gears<output id="gearsO"></output><input type="range" id="gears" min="1" max="8" step="1"><small>Saved separately for each sound.</small></label>
  <label class="s">Throttle sensitivity<output id="sensO"></output><input type="range" id="sens" min="1" max="10" step="1"><small>Higher means gentle acceleration sounds like full throttle.</small></label>
  <label class="s">Gear hold<output id="holdO"></output><input type="range" id="hold" min="1" max="10" step="1"><small>Higher holds each gear longer before shifting up.</small></label>
@@ -74,6 +84,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <dt>Motion sensor</dt><dd id="dImu">–</dd><dt>Bad packets</dt><dd id="dBad">0</dd></dl>
  <p class="n">Fix the RaceBox firmly to the vehicle, any way up. After a few firm accelerations and stops, the app works out which way is forward and responds faster.</p>
  <button id="relearn" style="margin-top:10px">Relearn mounting direction</button>
+ <p class="n">Version 2</p>
 </section>
 </main>
 
@@ -168,20 +179,20 @@ class RaceBoxParser{
    if(a!==q[len+6]||b!==q[len+7]){q.splice(0,2);this.bad++;continue;}
    const p=Uint8Array.from(q.splice(0,len+8));if(p[2]===0xFF&&p[3]===1&&len===80)this.cb(RaceBoxParser.decode(new DataView(p.buffer,6,80)));}}
  static decode(d){const i=o=>d.getInt32(o,true),u=o=>d.getUint32(o,true),s=o=>d.getInt16(o,true),b=d.getUint8(67);
-  return{t:u(0),fix:d.getUint8(20)===3&&(d.getUint8(21)&1)===1,sats:d.getUint8(23),alt:i(36)/1000,vAcc:u(44)/1000,
+  const ft=d.getUint8(20);return{t:u(0),ft,fix:ft===3&&(d.getUint8(21)&1)===1,lon:i(24)/1e7,lat:i(28)/1e7,hAcc:u(40)/1000,head:i(52)/1e5,sats:d.getUint8(23),alt:i(36)/1000,vAcc:u(44)/1000,
    speed:i(48)/1000,sAcc:u(56)/1000,bat:b&127,charging:b>127,g:[s(68)/1000,s(70)/1000,s(72)/1000]};}
 }
 
 /* ---------- Speed + acceleration estimate: motion sensor reacts, GPS corrects ---------- */
 class Fusion{
  constructor(dir){this.reset();this.dir=dir||null;}
- reset(){this.v=this.a=this.va=this.aa=this.vi=this.ai=this.bias=0;this.t=null;this.lp=[0,0,0];this.slow=null;this.dv=0;this.pv=0;
+ reset(){this.sv=this.sa=this.s1=this.v=this.a=this.va=this.aa=this.vi=this.ai=this.bias=0;this.t=null;this.lp=[0,0,0];this.slow=null;this.dv=0;this.pv=0;
   this.S=[0,0,0];this.D=0;this.dir=null;this.conf=0;this.init=0;this.lost=0;this.slope=0;this.hist=[];this.dist=0;}
  packet(p){
   let dt=this.t===null?.04:(p.t-this.t)/1000;if(dt<0)dt+=604800;this.t=p.t;if(dt===0)return;
   if(dt>1){const d=this.dir;this.reset();this.dir=d;this.t=p.t;dt=.04;this.v=this.va=this.vi=this.pv=p.speed;}
   const G=9.80665,acc=p.g.map(x=>x*G);if(!this.slow)this.slow=acc.slice();
-  const good=p.fix&&p.sAcc<3;let vg=good?p.speed:null;if(vg!==null&&vg<Math.max(.3,Math.min(.6,p.sAcc*1.2)))vg=0;
+  const good=(p.ft>=2||p.fix)&&p.sAcc<2;this.good=good;let vg=good?p.speed:null;if(vg!==null&&vg<(this.low?Math.max(.2,Math.min(.35,p.sAcc*.6)):Math.max(.3,Math.min(.6,p.sAcc*1.2))))vg=0;
   this.lost=good?0:this.lost+dt;
   // GPS-only tracker
   this.va+=this.aa*dt;if(vg!==null){const e=vg-this.va;this.va+=.5*e;this.aa+=.12*e/dt;}else this.aa*=Math.exp(-dt/.4);
@@ -190,7 +201,7 @@ class Fusion{
   if(vg!==null){this.dv+=((p.speed-this.pv)/dt-this.dv)*kl;this.pv=p.speed;}else{this.dv=0;this.pv=p.speed;}
   const hp=[];for(let i=0;i<3;i++){this.lp[i]+=(acc[i]-this.slow[i]-this.lp[i])*kl;hp[i]=this.lp[i];
    if(vg===0||Math.abs(this.dv)<.25)this.slow[i]+=(acc[i]-this.slow[i])*ks*(vg===0?4:1);}
-  if(vg&&Math.abs(this.dv)>.5&&Math.abs(this.dv)<9){for(let i=0;i<3;i++)this.S[i]+=hp[i]*this.dv*dt;this.D+=this.dv*this.dv*dt;
+  if(vg&&!this.low&&Math.abs(this.dv)>.5&&Math.abs(this.dv)<9){for(let i=0;i<3;i++)this.S[i]+=hp[i]*this.dv*dt;this.D+=this.dv*this.dv*dt;
    const m=Math.hypot(...this.S);if(this.D>5&&m/this.D>.55&&m/this.D<1.6)this.dir=this.S.map(x=>x/m);
    if(this.D>60){this.D*=.5;this.S=this.S.map(x=>x*.5);}}
   if(this.dir){this.conf=Math.min(1,this.conf+dt/2);
@@ -201,9 +212,13 @@ class Fusion{
    else if(this.lost<1.5)this.vi=Math.max(0,this.vi);
    this.ai+=(ar-this.ai)*(1-Math.exp(-dt/.05));}
   else{this.vi=this.va;this.ai=this.aa;}
-  const c=this.conf;this.v=Math.max(0,this.va*(1-c)+this.vi*c);this.a=this.aa*(1-c)+this.ai*c;
+  const c=this.low?0:this.conf;this.v=Math.max(0,this.va*(1-c)+this.vi*c);this.a=this.aa*(1-c)+this.ai*c;
+  // walking: GPS only, smoothed so each footstep does not sound like a throttle stab
+  const q1=1-Math.exp(-dt/.25),q2=1-Math.exp(-dt/.35);this.sv+=(this.va-this.sv)*q1;this.s1+=(this.aa-this.s1)*q2;this.sa+=(this.s1-this.sa)*q2;
+  if(vg===0){this.s1=0;this.sa=0;this.sv*=.8;}
+  if(this.low){this.v=Math.max(0,this.sv);this.a=this.sa;}
   if(vg===0){this.v=0;this.a=c?Math.max(0,this.ai)*c:0;if(this.a<.35)this.a=0;}
-  if(this.lost>1.5){const q=Math.exp(-dt/1.2);this.va*=q;this.vi*=q;this.v*=q;this.a=this.aa=0;}
+  if(this.lost>1.5){const q=Math.exp(-dt/1.2);this.va*=q;this.vi*=q;this.sv*=q;this.v*=q;this.a=this.aa=0;}
   // road slope over the last ~50 m
   if(good&&p.vAcc<4){this.dist+=this.v*dt;const h=this.hist,l=h[h.length-1];
    if(!l||this.dist-l[0]>2){h.push([this.dist,p.alt]);while(h.length>26)h.shift();
@@ -217,7 +232,7 @@ const VEHICLES={board:{m:95,cda:.55,crr:.015},bike:{m:115,cda:.6,crr:.008}};
 class Drivetrain{
  constructor(){this.g=1;this.rpm=0;this.thr=0;this.hold=0;this.since=9;this.shift=0;this.over=0;this.heat=0;this.t=0;}
  res(v,o,slope){const V=VEHICLES[o.vehicle];return v>.2?V.crr*9.81+.5*1.2*V.cda*v*v/V.m+9.81*(o.hills?slope:0):0;}
- avail(v,o){const am=(.62-.05*o.sens)*9.81,x=Math.min(1,v/(o.vmax/3.6));return am*(1-.65*x)+this.res(v,o,0);}
+ avail(v,o){const am=(.62-.05*o.sens)*9.81*Math.max(.15,Math.min(1,o.vmax/25)),x=Math.min(1,v/(o.vmax/3.6));return am*(1-.65*x)+this.res(v,o,0);}
  ratios(o){const N=o.gears,sp=[1,1.9,2.7,3.4,4,4.5,5,5.5][N-1];return Array.from({length:N},(_,i)=>o.vmax/3.6*Math.pow(sp,-(1-Math.pow(i/Math.max(1,N-1),.85))*(N>1?1:0)));}
  step(dt,v,a,slope,o,e){
   this.t+=dt;this.since+=dt;
@@ -227,26 +242,27 @@ class Drivetrain{
   const d0=Math.min(1,Math.max(this.thr,brake*.6));this.hold=Math.max(d0,this.hold*Math.exp(-dt/2.6));
   const d=Math.min(1,Math.pow(this.hold,1.15-.06*o.hold)),R=this.ratios(o),N=R.length;if(this.g>N)this.g=N;
   const lo=.34+.012*o.hold,up=lo+(.975-lo)*d,f=g=>v/R[g-1];
-  if(v<.3)this.g=1;
-  else if(this.since>.42){
+  const v0=Math.min(.3,o.vmax/3.6*.12);
+  if(v<v0)this.g=1;
+  else if(this.since>(o.vmax<=15?.7:.42)){
    if(this.g<N&&f(this.g)>up){this.g++;this.since=0;this.shift=1;}
    else{let g=this.g;while(g>1&&f(g-1)<up*.8)g--;if(g<this.g){this.g=g;this.since=0;this.shift=-1;}}}
   const lock=Math.min(1.03,f(this.g))*e.red,stall=e.idle?e.red*.36:e.red*.05;
   const conv=v<.15&&this.thr<.05?e.idle:e.idle+(stall-e.idle)*Math.pow(this.thr,.8)+.12*lock*(e.idle?1:0);
-  let tr=.5*(lock+conv+Math.sqrt((lock-conv)**2+(.03*e.red)**2*Math.min(1,v)));
+  let tr=.5*(lock+conv+Math.sqrt((lock-conv)**2+(.03*e.red)**2*Math.min(1,v/v0/3)));
   if(e.idle&&tr>e.red)tr=e.red*(1-.035*(Math.sin(this.t*85)>0?1:0));
   let out=this.thr;const cut=this.since<.11&&this.shift===1,blip=this.since<.16&&this.shift===-1;
   if(e.idle){if(cut)out*=.12;if(blip)out=Math.max(out,.55);}
   this.rpm+=(tr-this.rpm)*(1-Math.exp(-dt/(this.since<.3?e.inertia:e.inertia*.45)));if(!this.rpm)this.rpm=e.idle;
   const rf=this.rpm/e.red;this.heat=Math.max(this.heat*Math.exp(-dt/1.6),this.thr*rf);
   this.over=(out<.12&&rf>.3)?this.heat:0;
-  return{rpm:this.rpm,thr:out,load:this.thr,gear:v<.3?(N>1?'N':'–'):this.g,over:this.over};}
+  return{rpm:this.rpm,thr:out,load:this.thr,gear:v<v0?(N>1?'N':'–'):this.g,over:this.over};}
 }
 </script>
 
 <script>
 const $=id=>document.getElementById(id);
-const DEF={engine:'v8',vehicle:'board',vmax:50,sens:5,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null};
+const DEF={engine:'v8',vehicle:'board',vmax:50,sens:5,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null,ride:null};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('rideEngine')||'{}')};}catch(e){}
 if(!ENGINES[S.engine])S.engine='v8';
 const save=()=>{try{localStorage.setItem('rideEngine',JSON.stringify(S));}catch(e){}};
@@ -280,18 +296,27 @@ $('ping').onclick=async()=>{try{if(!ctx)await makeAudio();ctx.resume();send({pin
 
 /* RaceBox: this app only listens, it never writes to the device */
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-let dev,want=false,live=false,last=0,times=[],fusion=new Fusion(S.dir),pk;
+let trace=[],dev,want=false,live=false,last=0,times=[],fusion=new Fusion(S.dir),pk;
 const parser=new RaceBoxParser(p=>{pk=p;last=performance.now();times.push(last);while(times[0]<last-2000)times.shift();
  fusion.packet(p);if(fusion.dir)S.dir=fusion.dir;});
 const onData=e=>{const v=e.target.value;parser.push(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));};
 async function link(){
  const s=await dev.gatt.connect(),u=await s.getPrimaryService(UART),c=await u.getCharacteristic(TX);
  parser.q.length=0;c.addEventListener('characteristicvaluechanged',onData);await c.startNotifications();
- live=true;last=performance.now();times=[];$('test').hidden=true;$('dName').textContent=dev.name||'RaceBox';$('connect').textContent='Disconnect';say('RaceBox connected. Waiting for data.','good');}
+ live=true;last=performance.now();times=[];$('test').hidden=true;$('gps').hidden=false;trace=[];$('dName').textContent=dev.name||'RaceBox';$('connect').textContent='Disconnect';say('RaceBox connected. Waiting for data.','good');}
 async function dropped(){live=false;times=[];if(!want)return;
  for(let i=0;want&&i<40;i++){say('RaceBox connection lost. Reconnecting…','bad');try{await link();return;}catch(e){await new Promise(r=>setTimeout(r,1500));}}
  if(want){want=false;off();say('Could not reconnect. Press Connect RaceBox to try again.','bad');}}
-function off(){live=false;pk=null;$('test').hidden=false;$('connect').textContent='Connect RaceBox';$('dName').textContent='Not connected';say('Test mode. Move the throttle to try the sound.');}
+function gpsPanel(){if(!live||!pk)return;const p=pk,ok=fusion.good,now=performance.now(),n=(x,d)=>x.toFixed(d);
+ $('gSpd').textContent=ok?n(p.speed*3.6,1):'–';$('gSat').textContent=p.sats;$('gAcc').textContent=p.sAcc<50?'±'+n(p.sAcc*3.6,1):'–';
+ $('gFix').textContent=p.ft===3?(p.fix?'3D, good':'3D, weak'):p.ft===2?'2D, weak':'None yet';$('gH').textContent=p.hAcc<1000?'±'+n(p.hAcc,1)+' m':'–';
+ $('gA').textContent=n(fusion.a/9.81,2)+' g';$('gHd').textContent=ok&&p.speed>.5?n(p.head,0)+'°':'–';$('gAlt').textContent=p.ft>=2?n(p.alt,0)+' m':'–';$('gSl').textContent=n(fusion.slope*100,0)+'%';$('gPos').textContent=p.ft>=2?n(p.lat,5)+', '+n(p.lon,5):'–';
+ trace.push([now,ok?p.speed*3.6:null]);while(trace[0][0]<now-30000)trace.shift();
+ const c=$('trace'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);const m=Math.max(S.vmax,...trace.map(q=>q[1]||0));
+ g.strokeStyle='#bdb8a8';g.beginPath();g.moveTo(0,h-1);g.lineTo(w,h-1);g.moveTo(0,16);g.lineTo(w,16);g.stroke();g.fillStyle='#625f54';g.font='13px system-ui';g.fillText(Math.round(m)+' km/h',0,12);g.textAlign='right';g.fillText('last 30 s',w,12);
+ g.strokeStyle='#c8321b';g.lineWidth=2.5;g.beginPath();let up=1;for(const[t,v]of trace){if(v===null){up=1;continue;}const x=w-(now-t)/30000*w,y=h-1-v/m*(h-17);up?g.moveTo(x,y):g.lineTo(x,y);up=0;}g.stroke();}
+setInterval(gpsPanel,200);
+function off(){live=false;pk=null;$('test').hidden=false;$('gps').hidden=true;$('connect').textContent='Connect RaceBox';$('dName').textContent='Not connected';say('Test mode. Move the throttle to try the sound.');}
 $('connect').onclick=async()=>{
  if(want){want=false;try{dev.gatt.disconnect();}catch(e){}off();return;}
  if(!navigator.bluetooth){say('This browser cannot connect to Bluetooth devices. On iPhone, open this page in the Bluefy app.','bad');return;}
@@ -319,10 +344,10 @@ function testStep(dt,o){if(auto!==null){auto+=dt;let t=auto,i=0;while(i<DEMO.len
 
 /* main loop */
 let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0;
-function tick(){const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
+function tick(){fusion.low=S.vmax<=15;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
  if(want||live){const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
  else[v,a,sl]=testStep(dt,o);
- showV=v;st=drive.step(dt,Math.max(0,v+(v>.3?a*S.lead/1000:0)),a,sl,o,E());
+ showV=v;st=drive.step(dt,Math.max(0,v+(v>.15?a*S.lead/1000:0)),a,sl,o,E());
  send({engine:S.engine,rpm:st.rpm,thr:st.thr,over:st.over,on:on?1:0,vol:S.vol/100,pop:S.pop/10});}
 setInterval(tick,12);
 
@@ -338,21 +363,23 @@ function draw(){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;i
   if(m&&k%step===0){font(R*.13);cx.fillStyle='#e9e6dc';cx.fillText(k,x+c*R*.73,y+s*R*.73);}}
  const n=ang(Math.min(max,st.rpm/1000*(on||auto!==null||want?1:0)));cx.strokeStyle='#ff5a3c';cx.lineWidth=R*.035;cx.lineCap='round';cx.beginPath();cx.moveTo(x+Math.cos(n)*R*.36,y+Math.sin(n)*R*.36);cx.lineTo(x+Math.cos(n)*R*.86,y+Math.sin(n)*R*.86);cx.stroke();cx.lineCap='butt';
  cx.fillStyle='#fff';font(R*.5,700);cx.fillText(st.gear,x,y-R*.1);
- font(R*.24,700);cx.fillText(Math.round(showV*3.6),x,y+R*.27);font(R*.1);cx.fillStyle='#bdb8a8';cx.fillText('km/h',x,y+R*.42);
+ font(R*.24,700);cx.fillText(S.vmax<=15?(showV*3.6).toFixed(1):Math.round(showV*3.6),x,y+R*.27);font(R*.1);cx.fillStyle='#bdb8a8';cx.fillText('km/h',x,y+R*.42);
  cx.fillStyle='#4a483f';cx.fillRect(x-R*.4,y+R*.52,R*.8,R*.05);cx.fillStyle='#ff5a3c';cx.fillRect(x-R*.4,y+R*.52,R*.8*st.load,R*.05);
  requestAnimationFrame(draw);}
 setInterval(()=>{if(!want&&!live)return;const age=performance.now()-last;$('dBad').textContent=parser.bad;if(!pk)return;
  $('dBat').textContent=pk.bat+'%'+(pk.charging?', charging':'');$('dFix').textContent=(pk.fix?'Locked, ':'Searching, ')+pk.sats+' satellites';
  const hz=times.length>1?(times.length-1)/((times[times.length-1]-times[0])/1000):0;$('dHz').textContent=age>1500?'No data':hz.toFixed(0)+' per second';
- $('dImu').textContent=fusion.dir?'Active':'Learning direction';
- if(live){if(age>1500)say('No data from the RaceBox.','bad');else if(!pk.fix)say('Waiting for GPS lock. Move the RaceBox into open sky.');else if(pk.bat===0)say('RaceBox battery is flat. Disconnect and charge it.','bad');else if(hz<22&&times.length>20)say('Connected, but data is arriving at '+hz.toFixed(0)+' per second instead of 25. If recording is on in the RaceBox app, turn it off.');else say('RaceBox live.','good');}save();},500);
+ $('dImu').textContent=fusion.low?'Off for walking speeds':fusion.dir?'Active':'Learning direction';
+ if(live){if(age>1500)say('No data from the RaceBox.','bad');else if(!fusion.good)say('No usable GPS speed yet, so the engine stays at idle. Go outside with a clear view of the sky.','bad');else if(pk.bat===0)say('RaceBox battery is flat. Disconnect and charge it.','bad');else if(hz<22&&times.length>20)say('Connected, but data is arriving at '+hz.toFixed(0)+' per second instead of 25. If recording is on in the RaceBox app, turn it off.');else say('RaceBox live.','good');}save();},500);
 
 /* settings */
 for(const[id,e]of Object.entries(ENGINES)){const b=document.createElement('button');b.textContent=e.name;b.dataset.id=id;b.onclick=()=>{S.engine=id;save();ui();};$('sounds').append(b);}
 const F={vmax:v=>v+' km/h',sens:v=>v,hold:v=>v,vol:v=>v+'%',pop:v=>v==0?'Off':v,lead:v=>v+' ms'};
-function ui(){for(const b of $('sounds').children)b.setAttribute('aria-pressed',b.dataset.id===S.engine);
+function ui(){$('walk').textContent=S.ride?'End walking test and restore ride settings':'Set up a walking test (7 km/h)';for(const b of $('sounds').children)b.setAttribute('aria-pressed',b.dataset.id===S.engine);
  for(const k in F){$(k).value=S[k];$(k+'O').textContent=F[k](S[k]);}const g=S.gears[S.engine]||E().gears;$('gears').value=g;$('gearsO').textContent=g;$('vehicle').value=S.vehicle;$('hills').checked=S.hills;}
 for(const k in F)$(k).oninput=()=>{S[k]=+$(k).value;save();ui();};
+const setV=x=>{S.vmax=Math.max(3,Math.min(100,x));save();ui();};$('vm').onclick=()=>setV(S.vmax-1);$('vp').onclick=()=>setV(S.vmax+1);
+$('walk').onclick=()=>{if(S.ride){S.vmax=S.ride[0];S.sens=S.ride[1];S.ride=null;}else{S.ride=[S.vmax,S.sens];S.vmax=7;S.sens=8;}save();ui();};
 $('gears').oninput=()=>{S.gears[S.engine]=+$('gears').value;save();ui();};$('vehicle').onchange=()=>{S.vehicle=$('vehicle').value;save();};$('hills').onchange=()=>{S.hills=$('hills').checked;save();};
 ui();draw();
 </script>
