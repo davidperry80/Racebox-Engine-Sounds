@@ -98,6 +98,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <label class="s">Cylinder size<output id="sizeO"></output><input type="range" id="size" min="50" max="180" step="5"><small>Bigger is deeper and slower to breathe. Smaller is sharper.</small></label>
  <label class="s">Uneven running<output id="lumpO"></output><input type="range" id="lump" min="-1" max="1.5" step=".25"><small>Left is smooth like a new road car. Right is lumpy like a tuned engine.</small></label>
  <label class="s">Overrun pops<output id="popO"></output><input type="range" id="pop" min="0" max="10" step="1"><small>Crackle when you slow down or change down.</small></label>
+ <label class="s" id="turboW">Turbo sound<output id="turboO"></output><input type="range" id="turbo" min="0" max="200" step="10"><small>Spool whistle, and the whoosh when you lift off.</small></label>
  <button id="modR">Reset engine modifiers</button></div></details>
  <details class="more" id="engD"><summary>Live engine data</summary><div><dl id="engL"></dl><p class="n">Simulated from your speed, acceleration, slope, cornering, road surface and altitude. Torque and power are for a full-size engine of this type.</p></div></details>
  <details class="more"><summary>Sound options</summary><div>
@@ -145,6 +146,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 // Each petrol engine is a specification, not a recording: the simulation below works the sound out from it.
 // fires: firing points in crank degrees with exhaust bank 0/1. vd: litres per cylinder. cr: compression. cam: exhaust opens/closes, inlet opens/closes (degrees after firing)
 // ex: header length m, header bore mm, pipe length m, pipe bore mm, muffler length m, muffler area ratio, muffler absorption, tailpipe m, link between banks
+// hl: how each header compares with that length. turbo: boost in atmospheres, spool time s, whistle pitch
 // in: runner length m, runner bore mm, plenum litres, throttle bore mm, intake duct length m, duct bore mm
 const even=(n,alt)=>Array.from({length:n},(_,i)=>[i*720/n,alt?i%2:0]);
 const ENGINES={
@@ -153,6 +155,9 @@ const ENGINES={
  v12:{name:'V12',kind:'ice',idle:900,red:9200,gears:7,vd:.52,cr:12.5,cam:[120,382,338,602],fires:even(12,1),ex:[.6,41,1.25,63,.45,3.2,.28,.45,.12],in:[.24,48,5,98,.32,105],ccv:.06,mech:.8,shake:.004,inertia:.055,mix:[1,1]},
  f1:{name:'F1 style V10',kind:'ice',idle:4000,red:19000,gears:7,vd:.3,cr:13.5,cam:[108,400,320,622],fires:even(10,1),ex:[.42,46,.28,70,.12,1.15,.02,.12,0],in:[.09,50,2.5,120,.12,150],ccv:.07,mech:1.2,shake:.004,inertia:.028,mix:[1,1]},
  sport:{name:'Sport motorbike',kind:'ice',idle:1300,red:14000,gears:6,vd:.25,cr:13,cam:[112,392,328,614],fires:even(4,0),ex:[.5,36,.75,54,.3,3,.22,.12,0],in:[.12,42,3,75,.18,80],ccv:.09,mech:1.2,shake:.012,inertia:.04,mix:[1,1]},
+ flat4:{name:'Flat-4 turbo, unequal headers',kind:'ice',idle:800,red:7000,gears:6,vd:.5,cr:8.5,cam:[120,384,342,602],fires:even(4,0),hl:[.6,.75,1.75,2.05],ex:[.5,41,1.5,60,.45,3,.24,.45,0],in:[.3,44,4.5,70,.5,75],turbo:[1.1,.8,1],ccv:.13,mech:1,shake:.012,inertia:.075,mix:[1,1]},
+ v6t:{name:'V6 twin turbo',kind:'ice',idle:750,red:7200,gears:7,vd:.5,cr:9.5,cam:[121,382,340,600],fires:even(6,1),hl:[1,1.05,.9,1.1,1.12,.94],ex:[.3,41,1.3,60,.45,3.2,.26,.45,.14],in:[.28,45,5,75,.45,80],turbo:[1.2,.6,1.25],ccv:.09,mech:.8,shake:.007,inertia:.065,mix:[1,1]},
+ flat6:{name:'Flat-6',kind:'ice',idle:850,red:8800,gears:6,vd:.63,cr:12.5,cam:[116,388,332,608],fires:even(6,1),hl:[1,1.04,.95,1.06,.97,1.02],ex:[.6,43,.7,60,.4,2.6,.2,.3,.3],in:[.2,50,4,88,.26,95],ccv:.09,mech:1.1,shake:.007,inertia:.05,mix:[1,1]},
  twin:{name:'V-twin cruiser',kind:'ice',idle:800,red:5600,gears:5,vd:.85,cr:9.2,cam:[125,378,344,592],fires:[[0,0],[315,1]],ex:[.4,46,.55,48,.35,2.4,.16,.18,.03],in:[.14,46,1.4,52,.1,75],ccv:.15,mech:1.5,shake:.05,inertia:.11,mix:[1,1]},
  dirt:{name:'Petrol dirt bike',kind:'ice',idle:1500,red:11500,gears:5,vd:.45,cr:12.8,cam:[114,390,330,612],fires:[[0,0]],ex:[.45,42,.4,46,.3,2.6,.18,.05,0],in:[.12,46,1.1,48,.12,60],ccv:.13,mech:1.3,shake:.06,inertia:.045,mix:[1,1]},
  kart:{name:'Go-kart (2-stroke)',kind:'ice',two:1,idle:2000,red:14500,gears:1,vd:.125,cr:8,cam:[92,268,0,0],fires:[[0,0]],ex:[.22,40,.34,72,.26,2.2,.1,.16,0],in:[.09,34,.5,34,.1,60],ccv:.2,mech:1.2,shake:.05,inertia:.04,mix:[1,1]},
@@ -174,8 +179,8 @@ const modify=(s,m)=>{if(s.kind!=='ice')return s;const k=m.size||1,L=Math.pow(k,.
  The pressure waves travel up and down the intake and exhaust pipes, bounce at each junction and push back on the valves.
  What leaves the intake mouth and the tailpipe is the sound. */
 class EngineDSP{
- constructor(sr,engines){this.sr=sr;this.E=engines;this.tg={rpm:0,thr:0,on:0,vol:.5,pop:.5,over:0,cut:0,crank:0,rough:0,baro:1,egt:.3,a:1,b:1};
-  this.c={rpm:0,thr:0,on:0,vol:.5,a:1,b:1,egt:.3,rough:0,baro:1};this.seed=12345;this.ping=0;this.pp=0;this.lev=.1;this.lv2=.1;this.m={};this.id='v8';this.set('v8');}
+ constructor(sr,engines){this.sr=sr;this.E=engines;this.tg={rpm:0,thr:0,on:0,vol:.5,pop:.5,over:0,cut:0,crank:0,spool:0,boost:0,bov:0,rough:0,baro:1,egt:.3,a:1,b:1};
+  this.c={spool:0,boost:0,bov:0,rpm:0,thr:0,on:0,vol:.5,a:1,b:1,egt:.3,rough:0,baro:1};this.seed=12345;this.ping=0;this.pp=0;this.live=this.quiet=this.stale=this.back=0;this.r1=this.h1=0;this.lev=.1;this.lv2=.1;this.m={};this.id='v8';this.set('v8');}
  rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x;return x/2147483648;}
  gs(){return(this.rnd()+this.rnd()+this.rnd())*.95;}
  set(id){const s=modify(this.E[id],this.m);this.id=id;this.s=s;this.fade=0;this.i=0;this.ph=new Float64Array(16);this.z=new Float64Array(40);
@@ -186,16 +191,17 @@ class EngineDSP{
   this.B=s.fires.some(f=>f[1])?2:1;this.vd=s.vd/1000;this.vc=this.vd/(s.cr-1);
   this.P=new Float64Array(N).fill(1);this.Pc=new Float64Array(N).fill(1);this.piv=new Float64Array(N).fill(.5);this.fired=new Uint8Array(N);this.cl=new Uint8Array(N);
   this.even=s.fires.map(()=>1+.05*(s.odd||1)*this.rnd());   // no two cylinders are quite the same
-  this.breath=s.fires.map(()=>1+.04*this.rnd());
-  this.xl=s.fires.map((_,k)=>s.ex[0]*(1+.05*Math.sin(k*2.4+1)));this.il=s.fires.map((_,k)=>s.in[0]*(1+.03*Math.sin(k*1.7)));
+  this.breath=s.fires.map(()=>1+.04*this.rnd());this.bv=s.fires.map(()=>1);
+  this.xl=s.fires.map((_,k)=>s.ex[0]*(s.hl?s.hl[k]:1+.05*Math.sin(k*2.4+1)));this.il=s.fires.map((_,k)=>s.in[0]*(1+.03*Math.sin(k*1.7)));
   this.Sr=area(s.ex[1]);this.Sp=area(s.ex[3]);this.Si=area(s.in[1]);this.Sd=area(s.in[5]);
   const mk=n=>new Float32Array(n*D);this.eo=mk(N);this.ei=mk(N);this.ino=mk(N);this.ini=mk(N);this.elp=new Float64Array(N);this.ilp=new Float64Array(N);
-  this.pa=[0,1,2,3,4,5].map(()=>mk(2));this.pl=new Float64Array(16);this.duo=mk(1);this.dui=mk(1);this.dl=0;
+  this.pa=[0,1,2,3,4,5].map(()=>mk(2));this.pl=new Float64Array(16);this.tz=null;this.tf=new Float64Array(2);this.tb=0;this.duo=mk(1);this.dui=mk(1);this.dl=0;
   this.Pm=.5;this.sw=0;this.swa=0;this.pop=new Float64Array(2);this.popn=new Float64Array(2);this.popl=new Float64Array(2);this.heat=0;this.drift=0;this.dr2=0;
   // engine block: how the metal rings when a cylinder fires or a valve shuts
   const big=Math.pow(this.vd/5e-4,-.33);this.md=[[95,1.1,.12],[210,1.6,.16],[430,4,.5],[980,6,.6],[1750,8,.5],[3100,9,.34],[5200,8,.2]].map(([f,q,g])=>{const w=2*Math.PI*Math.min(f*big,this.sr*.4)/this.sr,r=Math.exp(-w/(2*q));return{a:2*r*Math.cos(w),b:-r*r,g:g*(1-r),x:0,y:0};});
   this.hit=0;this.hitn=0;this.gw=0;this.vk=Math.sqrt(101325*2);}
- msg(m){if(m.mod&&(m.mod.size!==this.m.size||m.mod.lump!==this.m.lump||m.mod.ex!==this.m.ex)){this.m=m.mod;if(this.s.kind==='ice')this.next=this.next||this.id;}if(m.engine&&m.engine!==this.id)this.next=m.engine;else if(m.engine&&this.next&&this.next!==m.engine)this.next=m.engine;if(m.ping)this.ping=1;Object.assign(this.tg,m);}
+ msg(m){if(m.mod&&(m.mod.size!==this.m.size||m.mod.lump!==this.m.lump||m.mod.ex!==this.m.ex)){this.m=m.mod;if(this.s.kind==='ice')this.next=this.next||this.id;}if(m.engine&&m.engine!==this.id)this.next=m.engine;else if(m.engine&&this.next&&this.next!==m.engine)this.next=m.engine;if(m.mod)this.m.turbo=m.mod.turbo;if(m.ping)this.ping=1;
+  if(m.live){if(this.stale){if(this.quiet>.1*this.sr)this.back=0;if(++this.back<9){this.quiet=0;return;}this.stale=0;}this.live=1;this.quiet=0;}Object.assign(this.tg,m);}
  ice(){ // one sample; leaves the two halves in this.oa and this.ob
   const s=this.s,sr=this.sr,dt=1/sr,c=this.c,t=this.tg,D=2048,M=2047,N=this.N,B=this.B,i=this.i=(this.i+1)&M,rf=Math.min(1.05,c.rpm/s.red),nz=this.rnd(),nz2=this.rnd();
   // crank: idle hunts a little, and every firing kicks it
@@ -204,12 +210,14 @@ class EngineDSP{
   this.sw*=1-dt*14*(1+rf*3);this.swa+=(this.sw-this.swa)*dt*9;
   const dg=rpm*6*dt;this.cyc+=dg;if(this.cyc>=this.deg)this.cyc-=this.deg;
   // gas state: hotter exhaust carries sound faster, so the pipes change pitch with load
-  if((i&63)===0||!this.Zr){const T=560+c.egt*560,cs=20.05*Math.sqrt(T),rc=353/T*cs/101325;this.cs=cs;this.Zr=rc/this.Sr;this.Zp=rc/this.Sp;this.Kx=this.vk/Math.sqrt(353/(T+420));
-   this.Zi=1.18*343/101325/this.Si;this.Zd=1.18*343/101325/this.Sd;this.fc=sr/cs;this.fi=sr/343;
-   const map=(c.thr<.04&&idl<.2?.24:.33+.03*idl)+(.985-.36)*Math.pow(c.thr,.75);this.map=Math.min(.985,map)*c.baro;
-   const tr=this.trim=Math.max(.2,Math.min(1.8,(this.trim||1)+(this.map-(this.mapA||this.map))*.004*(48000/sr)));const Qe=tr*this.vd*N*(s.two?rpm/60:rpm/120)*.95*this.map,dp=Math.max(.012,c.baro-this.map);this.Kt=Math.min(Math.PI*s.in[3]**2/4e6*.8,Qe/(this.vk/1.086*Math.sqrt(dp)))*this.vk/1.086;
+  if((i&63)===0||!this.Zr){const T=560+c.egt*560,cs=20.05*Math.sqrt(T),rc=353/T*cs/101325;this.cs=cs;this.rcT=rc;this.KxT=this.vk/Math.sqrt(353/(T+420));if(!this.Zr){this.rc=rc;this.Kx=this.KxT;this.fc=sr/cs;this.Kt=0;}
+   this.Zi=1.18*343/101325/this.Si;this.Zd=1.18*343/101325/this.Sd;this.fcT=sr/cs;this.fi=sr/343;
+   const map=(c.thr<.04&&idl<.2?.24:.33+.03*idl)+(.985-.36)*Math.pow(c.thr,.75);this.map=Math.min(.985,map)*(c.baro+(s.turbo?c.boost:0));
+   const tr=this.trim=Math.max(.2,Math.min(1.8,(this.trim||1)+(this.map-(this.mapA||this.map))*.004*(48000/sr)));const Qe=tr*this.vd*N*(s.two?rpm/60:rpm/120)*.95*this.map,dp=Math.max(.012,c.baro+(s.turbo?c.boost:0)-this.map);this.KtT=Math.min(Math.PI*s.in[3]**2/4e6*.8,Qe/(this.vk/1.086*Math.sqrt(dp)))*this.vk/1.086;
    // overrun: fuel off, so only a few cylinders catch
    this.coast=c.thr<.04&&rpm>s.idle*1.5;}
+  // glide every setting sample by sample: stepping them sings at the update rate
+  {const q=dt*160;this.Kt+=(this.KtT-this.Kt)*q;this.rc+=(this.rcT-this.rc)*q;this.Kx+=(this.KxT-this.Kx)*q;this.fc+=(this.fcT-this.fc)*q;this.Zr=this.rc/this.Sr;this.Zp=this.rc/this.Sp;}
   const ex=this.ex||(this.ex=[0,0]),Ae=.17*Math.PI/4*Math.pow(this.vd*1.13,.667)*1.17,Ai=Ae*1.25,cam=s.cam;
   let qin=0;ex[0]=ex[1]=0;const Yr=1/this.Zr,Yp=1/this.Zp;this.hitn*=1-dt*2600;
   for(let k=0;k<N;k++){
@@ -217,7 +225,7 @@ class EngineDSP{
    const x=.5*(1-co)+.0625*(1-Math.cos(2*rad)),V=this.vc+this.vd*x,dV=this.vd*(.5*si+.125*Math.sin(2*rad))*.0174533*dg;
    // header pipe wave arriving back at the valve
    const Lx=this.xl[k]*this.fc,nx=Lx|0,fx=Lx-nx;let pi=this.ei[o+((i-nx)&M)]*(1-fx)+this.ei[o+((i-nx-1)&M)]*fx;this.elp[k]+=(pi-this.elp[k])*.62;pi=this.elp[k]*.965;
-   const Ln=this.il[k]*this.fi,nn=Ln|0,fn=Ln-nn;let pj=this.ini[o+((i-nn)&M)]*(1-fn)+this.ini[o+((i-nn-1)&M)]*fn;this.ilp[k]+=(pj-this.ilp[k])*.6;pj=this.ilp[k]*.97;
+   const Ln=this.il[k]*this.fi,nn=Ln|0,fn=Ln-nn;let pj=this.ini[o+((i-nn)&M)]*(1-fn)+this.ini[o+((i-nn-1)&M)]*fn;this.ilp[k]+=(pj-this.ilp[k])*.5;pj=this.ilp[k]*.92;
    let P=this.P[k],Qx=0,Qi=0;const eo=cam[0],ec=cam[1],exO=th>eo&&th<ec,io=cam[2],inO=!s.two&&th>io&&th<cam[3];
    if(exO){
     if(!this.fired[k]){this.fired[k]=1; // valve just opened: what is left of the burn
@@ -226,10 +234,10 @@ class EngineDSP{
     const l=Math.sin(Math.PI*(th-eo)/(ec-eo)),A=Ae*Math.min(1,l*(s.two?1.6:1.25))*l,K=this.Kx*A/Math.sqrt(Math.max(.6,P)),K2=K*K,Z=this.Zr,d=P-1-2*pi,ad=d<0?-d:d;
     let q=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*ad))*.5;const lim=ad*V/(1.35*P*dt)*.7;if(q>lim)q=lim;Qx=d<0?-q:q;}
    else this.fired[k]=0;
-   if(inO){const l=Math.sin(Math.PI*(th-io)/(cam[3]-io)),A=Ai*l*Math.min(1,l*1.25)*this.breath[k],K=this.vk/1.086*A,K2=K*K,Z=this.Zi,d=1+2*pj-P,ad=d<0?-d:d;
+   if(inO){const l=Math.sin(Math.PI*(th-io)/(cam[3]-io)),A=Ai*l*Math.min(1,l*1.25)*this.breath[k]*this.bv[k],K=this.vk/1.086*A,K2=K*K,Z=this.Zi,d=1+2*pj-P,ad=d<0?-d:d;
     let q=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*ad))*.5;const lim=ad*V/(1.35*Math.max(.3,P)*dt)*.7;if(q>lim)q=lim;Qi=d<0?-q:q;this.cl[k]=1;}
-   else if(this.cl[k]){this.cl[k]=0;this.piv[k]=P*V/(this.vd+this.vc)*1.08;this.hitn+=.16*rf;}
-   if(exO||inO){P+=1.35*P/V*(-dV-Qx/(.35+.65*P)*dt+Qi*dt);if(P<.05)P=.05;else if(P>8)P=8;this.P[k]=P;}
+   else if(this.cl[k]){this.cl[k]=0;this.bv[k]=1+.05*this.gs();this.piv[k]=P*V/(this.vd+this.vc)*1.08;this.hitn+=.16*rf;}
+   if(exO||inO){P+=1.35*P/V*(-dV-Qx/(.35+.65*P)*dt+Qi*dt);if(P<.05)P=.05;else if(P>12)P=12;this.P[k]=P;}
    if(s.two){ // crankcase pump behind a reed valve, emptied into the cylinder near the bottom of the stroke
     let R=this.Pc[k];const Vc=this.vd*(2.4-x),d=1+2*pj-R;if(d>0){const K=this.vk/1.086*Ai*.5,K2=K*K,Z=this.Zi;let q=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*d))*.5;const lim=d*Vc/(1.35*R*dt)*.7;Qi=q>lim?lim:q;}
     R+=1.35*R/Vc*(dV+Qi*dt);if(th>125&&th<235)R+=(1-R)*Math.min(1,dg*.05);this.Pc[k]=R<.1?.1:R;
@@ -243,9 +251,9 @@ class EngineDSP{
    let pe=this.eo[o+((i-nx)&M)]*(1-fx)+this.eo[o+((i-nx-1)&M)]*fx;this.ej=this.ej||new Float64Array(16);this.ej[k]=pe;ex[s.fires[k][1]]+=pe;
    const pr=this.ino[o+((i-nn)&M)]*(1-fn)+this.ino[o+((i-nn-1)&M)]*fn,rb=this.Pm-1-pr;this.ini[o+i]=rb;qin+=(pr-rb)/this.Zi;}
   // plenum, throttle and intake duct
-  const Ld=s.in[4]*this.fi,nd=Ld|0,fd=Ld-nd;let pu=this.dui[(i-nd)&M]*(1-fd)+this.dui[(i-nd-1)&M]*fd;const K2=this.Kt*this.Kt,Z=this.Zd,d=1+2*pu-this.Pm-(1-c.baro),ad=d<0?-d:d,Vp=s.in[2]/1000;
+  const Ld=s.in[4]*this.fi,nd=Ld|0,fd=Ld-nd;let pu=this.dui[(i-nd)&M]*(1-fd)+this.dui[(i-nd-1)&M]*fd;const K2=this.Kt*this.Kt,Z=this.Zd,d=2*pu+c.baro+(s.turbo?c.boost:0)-this.Pm,ad=d<0?-d:d,Vp=s.in[2]/1000;
   let qt=(-K2*Z+Math.sqrt(K2*K2*Z*Z+4*K2*ad))*.5;const lm=ad*Vp/(1.4*dt)*.5;if(qt>lm)qt=lm;if(d<0)qt=-qt;
-  this.Pm+=1.4/Vp*(qt*c.baro+this.Pm*qin)*dt;if(this.Pm<.12)this.Pm=.12;else if(this.Pm>1.6)this.Pm=1.6;
+  this.Pm+=1.4/Vp*(qt*c.baro+this.Pm*qin)*dt;if(this.Pm<.12)this.Pm=.12;else if(this.Pm>3)this.Pm=3;
   const jet=qt/(this.Kt/this.vk*1.086+1e-9)/330;this.nt=(this.nt||0)+(nz-(this.nt||0))*.2;this.nu=(this.nu||0)+(this.nt-(this.nu||0))*.2; // air rushing past the throttle plate
   this.duo[i]=pu-Z*qt+this.nu*jet*jet*.0006*(1-.5*c.thr);
   const pd=this.duo[(i-nd)&M]*(1-fd)+this.duo[(i-nd-1)&M]*fd,wa=1-Math.exp(-2*Math.PI*Math.min(sr*.4,343/(2.6*s.in[5]/1000*1.6))*dt);this.dl+=(pd-this.dl)*wa;const ro=-this.dl*.97;this.dui[i]=ro;
@@ -253,7 +261,7 @@ class EngineDSP{
   // metal: firing pressure and valve gear ring the block
 this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.rough*.12;let me=0;for(const m of this.md){const y=m.a*m.x+m.b*m.y+xh*m.g;m.y=m.x;m.x=y;me+=y;}
   if(t.crank){this.gs2=((this.gs2||0)+rpm/60*131*dt)%1;me+=(Math.sin(6.28318*this.gs2)+.5*Math.sin(12.566*this.gs2+1))*.055*(1+(this.P[0]-1)*.25)+nz*.012;} // starter motor teeth on the ring gear
-  this.gw+=rpm/60*(s.two?11:19.3)*dt;if(this.gw>1)this.gw-=1;me+=Math.sin(6.28318*this.gw+.6*this.dr2*30)*.012*rf*(.5+c.thr);
+  
   // exhaust: header junction, pipe, muffler, tailpipe
   this.clus=(this.clus||0)*(1-dt*7);const hx=t.over>0?1:0;this.heat+=((hx?t.over:0)-this.heat)*dt*30;let ob=0;const e=s.ex,F=this.fc,Yc=Yp*e[5],pa=this.pa,pl=this.pl;
   const L1=e[2]*F,L2=e[4]*F,L3=e[7]*F,a=[0,0];
@@ -261,7 +269,7 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
    const bk=rd(pa[1],L1*(b?1.06:1)),n1=N/B,pj=2*(Yr*ex[b]+Yp*bk)/(n1*Yr+Yp);
    for(let k=0;k<N;k++)if(s.fires[k][1]===b)this.ei[k*D+i]=(pj-this.ej[k]);
    // afterfire: leftover fuel going off in the hot pipe
-   this.pop[b]*=1-dt*520;this.popl[b]+=(this.pop[b]*(1+nz*1.1)-this.popl[b])*.22;a[b]=pj-bk+this.popl[b]*.55;}
+   this.pop[b]*=1-dt*520;this.popl[b]+=(this.pop[b]*(1+nz*1.1)-this.popl[b])*.22;a[b]=pj-bk;if(s.turbo){this.tf[b]+=(a[b]-this.tf[b])*Math.min(1,6.28*1500*dt);a[b]=a[b]*.3+this.tf[b]*.55;}a[b]+=this.popl[b]*.55;}
   if(B===2){const x=e[8],u=a[0],v=a[1];a[0]=u*(1-x)+v*x;a[1]=v*(1-x)+u*x;}
   for(let b=0;b<B;b++){const w=b*D,q=b*8;pa[0][w+i]=a[b];const L=L1*(b?1.06:1);
    // loud waves travel faster than quiet ones, which sharpens them into the rasp of a hard-working exhaust
@@ -273,7 +281,15 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
    const u=(f3-r3)*Yp,vel=u/this.Sp;let y=(u-pl[q+5])*sr;pl[q+5]=u;
    // turbulence follows the gas speed, so the hiss breathes with every pulse
    pl[q+6]+=((b?nz2:nz)-pl[q+6])*.5;pl[q+7]+=(pl[q+6]-pl[q+7])*.06;const V=vel<0?-vel*.4:vel;y+=(pl[q+6]-pl[q+7])*(V*V*(1+V*.004)+V*8)*this.Sp*sr*2.6e-5;ob+=y*(b?.86:1);}
-  this.oa=oa*.011;this.om=me;this.mapA=(this.mapA||0)+(this.Pm-(this.mapA||0))*dt*8;this.ob=ob*.004;}
+  // turbo: the compressor wheel's whistle, its rush of air, and the valve that dumps the boost when you lift off
+  let tb=0;if(s.turbo){const z=this.tz||(this.tz=new Float64Array(10)),q=c.spool,N=q*(2100+q*3600)*s.turbo[2];
+   z[0]+=(nz-z[0])*7e-4;z[1]+=(nz2-z[1])*2e-3;const w=N*(1+z[0]*.35);z[2]+=w*dt;if(z[2]>1)z[2]-=1;z[3]+=w*1.006*dt+z[1]*2e-4;if(z[3]>1)z[3]-=1;
+   // narrow band of air noise riding on the same pitch, so it whistles like air and not like a test tone
+   const R=.985,k=2*R*Math.cos(6.28318*Math.min(.45,N*dt)),y=k*z[4]-R*R*z[5]+nz2*(1-R)*2;z[5]=z[4];z[4]=y;z[6]+=(nz-z[6])*.35;const air=nz-z[6],g=q*q;
+   tb=g*((Math.sin(6.28318*z[2])*.3+Math.sin(6.28318*z[3])*.18)*(1+z[1]*7)+y*1.05+air*.10*(.4+c.thr))*(.45+.55*c.thr)*.17;
+   if(c.bov>.002){z[7]=(z[7]+(24+14*c.bov)*dt)%1;const fl=.62+.38*Math.cos(6.28318*z[7]);z[8]+=(nz2-z[8])*(.10+.22*c.bov);z[9]+=(z[8]-z[9])*.03;tb+=(z[8]-z[9])*c.bov*fl*.55;}
+   tb*=this.m.turbo??1;}
+  this.tb=tb;this.oa=oa*.011;this.om=me;this.mapA=(this.mapA||0)+(this.Pm-(this.mapA||0))*dt*8;this.ob=ob*.004;}
  ev(){ // orders of a real motor: pole and slot forces, switching noise from the controller, gear teeth, tyres
   const s=this.s,sr=this.sr,c=this.c,P=this.ph,z=this.z,TP=6.2831853,rf=Math.min(1.05,c.rpm/s.red),nz=this.rnd(),nz2=this.rnd(),th=c.thr,sp=Math.min(1,rf*9);
   z[0]+=(nz-z[0])*3e-4;const rev=c.rpm/60*(1+z[0]*.12),adv=(k,f)=>{P[k]+=f/sr;if(P[k]>=1)P[k]-=1;return P[k]*TP;};
@@ -291,19 +307,21 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
   const f=(s.f0+s.f1*rf)*(this.wob||1)*(.8+.75*P[0]);P[1]=(P[1]+TP*f/sr)%TP;P[2]=(P[2]+TP*f*1.503/sr)%TP;P[3]=(P[3]+TP*(s.f0*.5+s.f1*.3*rf)/sr)%TP;const e=Math.pow(Math.sin(Math.PI*P[0]),.6);this.z[0]+=(nz-this.z[0])*.2;
   const g=.4+.25*rf+.35*c.thr;this.oa=(Math.sin(P[1]+.6*Math.sin(P[2]))*e*.62)*g*.6;this.om=0;this.ob=(Math.sin(P[3])*.22+this.z[0]*(.1+.5*rf)*(.4+.6*e))*g;}
  render(out,n,ox){
-  const sr=this.sr,t=this.tg,c=this.c,TP=2*Math.PI,kr=1-Math.exp(-1/(sr*.012)),ks=1-Math.exp(-1/(sr*.02)),kf=1/(sr*.03);
+  // if the page freezes or sleeps, its last orders must not play on for ever: let the engine die
+  if(this.live){this.quiet+=n;if(this.quiet>10*this.sr){this.stale=1;const q=this.tg;q.rpm*=Math.exp(-n/this.sr/.12);q.thr=0;q.cut=1;q.over=0;q.spool*=.99;q.boost=0;if(this.quiet>10.35*this.sr)q.on=0;}}
+  const sr=this.sr,t=this.tg,c=this.c,TP=2*Math.PI,kr=1-Math.exp(-1/(sr*.012)),kh=1-Math.exp(-1/(sr*.018)),ks=1-Math.exp(-1/(sr*.02)),kf=1/(sr*.03);
   for(let j=0;j<n;j++){const f=this.f||(this.f=new Float64Array(12));
-   if(this.next){this.fade-=kf;if(this.fade<=0){const p=this.next;this.next=null;this.set(p);c.rpm=t.rpm;}}
+   if(this.next){this.fade-=kf;if(this.fade<=0){const p=this.next;this.next=null;this.set(p);c.rpm=this.r1=t.rpm;}}
    else if(this.fade<1)this.fade=Math.min(1,this.fade+kf*.4);
-   if(c.on<1e-4&&!t.on&&!this.ping){c.rpm=t.rpm;out[j]=0;if(ox)ox[j]=0;continue;} // engine off: do no work
-   c.rpm+=(t.rpm-c.rpm)*kr;c.thr+=(t.thr-c.thr)*kr;c.on+=(t.on-c.on)*ks*.3;c.vol+=(t.vol-c.vol)*ks;c.a+=(t.a-c.a)*ks;c.b+=(t.b-c.b)*ks;c.egt+=(t.egt-c.egt)*ks*.2;c.rough+=(t.rough-c.rough)*ks;c.baro+=(t.baro-c.baro)*ks;
+   if(c.on<1e-4&&!t.on&&!this.ping){c.rpm=this.r1=t.rpm;out[j]=0;if(ox)ox[j]=0;continue;} // engine off: do no work
+   this.r1+=(t.rpm-this.r1)*kr;c.rpm+=(this.r1-c.rpm)*kr;this.h1+=(t.thr-this.h1)*kh;c.thr+=(this.h1-c.thr)*kh;c.on+=(t.on-c.on)*ks*.3;c.spool+=(t.spool-c.spool)*ks*.5;c.boost+=(t.boost-c.boost)*ks*.5;c.bov+=(t.bov-c.bov)*(t.bov>c.bov?ks:ks*.4);c.vol+=(t.vol-c.vol)*ks;c.a+=(t.a-c.a)*ks;c.b+=(t.b-c.b)*ks;c.egt+=(t.egt-c.egt)*ks*.2;c.rough+=(t.rough-c.rough)*ks;c.baro+=(t.baro-c.baro)*ks;
    const s=this.s,rf=Math.min(1.05,c.rpm/s.red);if(s.kind==='ice')this.ice();else if(s.kind==='ev')this.ev();else this.ret();
    // two microphones: one at the engine, one at the tailpipe
-   const m0=s.mix[0],m1=s.mix[1];let a=this.oa*m0+this.om*(s.mech||0)*.5,b=this.ob*m1;
-   f[0]+=(a-f[0])*.002;f[1]+=(b-f[1])*.002;a-=f[0];b-=f[1];if(s.kind==='ice'){f[4]+=(b-f[4])*Math.min(.5,1600/sr);b=b*.5+f[4]*2.6;}f[2]+=(a-f[2])*.78;f[3]+=(b-f[3])*.62;this.gu=(this.gu||0)+(this.rnd()-(this.gu||0))*9e-5;const gu=1+this.gu*6;a=f[2]*c.a*gu;b=f[3]*c.b*gu;
+   const m0=s.mix[0],m1=s.mix[1];let a=this.oa*m0+this.om*(s.mech||0)*.5,b=this.ob*m1;const tb=s.turbo?this.tb:0;
+   f[0]+=(a-f[0])*.002;f[1]+=(b-f[1])*.002;a-=f[0];b-=f[1];if(s.kind==='ice'){f[4]+=(b-f[4])*Math.min(.5,1600/sr);b=b*.5+f[4]*2.6;}f[2]+=(a-f[2])*.55;f[3]+=(b-f[3])*.62;this.gu=(this.gu||0)+(this.rnd()-(this.gu||0))*9e-5;const gu=1+this.gu*6;a=f[2]*c.a*gu;b=f[3]*c.b*gu;
    // recording level: quiet idle is lifted and full throttle held back, as a real camera or microphone does, but the hits stay
    const ice=s.kind==='ice',lv=(x,l)=>{const y=x<0?-x:x;return l+(y-l)*(y>l?1/(sr*.03):1/(sr*.35));},gain=l=>(ice?.085+.075*c.thr+.04*rf:.13)/Math.pow(l+.0015,ice?.8:.35)*(ice?1.504:4.8);
-   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=.5+.5/(1+Math.min(c.a,c.b));a*=gain(this.lev)*both;b*=gain(this.lv2)*both;
+   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=.5+.5/(1+Math.min(c.a,c.b));a=a*gain(this.lev)*both+tb*c.a*.62;b=b*gain(this.lv2)*both+tb*c.b*.2;
    if(this.ping>0){this.pp+=TP*1800/sr;a=a*.1+Math.sin(this.pp)*this.ping*this.ping*.9;b*=.1;this.ping-=1/(sr*.03);c.pv=1;}else c.pv=0;
    if(!(a-a===0&&b-b===0)){a=b=0;this.lev=this.lv2=.1;this.gu=0;for(const k in c)if(!(c[k]-c[k]===0))c[k]=0;this.set(this.id);} // never let one bad sample silence the ride
    const g=c.vol*c.vol*2.4*this.fade*(c.pv?1:c.on);if(ox){const q=x=>x>1.2?1.2+Math.tanh((x-1.2)*.7):x<-1.2?-1.2+Math.tanh((x+1.2)*.7):x;out[j]=q(a*g);ox[j]=q(b*g);}else{const y=(a+b)*g,p=y<0?-y:y;out[j]=p<.6?y:(y<0?-1:1)*(.6+.39*Math.tanh((p-.6)/.39));}
@@ -328,7 +346,7 @@ class RaceBoxParser{
 class Fusion{
  constructor(dir){this.reset();this.dir=dir||null;}
  reset(){this.win=[];this.mix=0;this.sv=this.sa=this.v=this.a=this.va=this.aa=this.vi=this.ai=this.bias=0;this.t=null;this.lp=[0,0,0];this.slow=null;this.dv=0;this.pv=0;
-  this.S=[0,0,0];this.D=0;this.dir=null;this.conf=0;this.init=0;this.lost=0;this.slope=0;this.hist=[];this.dist=0;this.shake=0;this.gs=null;this.gr=null;this.moved=0;this.lat=this.rough=this.gm=0;this.alt=null;}
+  this.S=[0,0,0];this.D=0;this.dir=null;this.conf=0;this.init=0;this.lost=0;this.slope=0;this.hist=[];this.dist=0;this.shake=0;this.gs=null;this.gr=null;this.moved=0;this.lat=this.rough=this.gm=0;this.gl=1;this.gv=0;this.vib=0;this.tv=0;this.ta=0;this.alt=null;}
  packet(p){
   let dt=this.t===null?.04:(p.t-this.t)/1000;if(dt<0)dt+=604800;this.t=p.t;if(dt===0)return;
   if(dt>1){const d=this.dir;this.reset();this.dir=d;this.t=p.t;dt=.04;this.v=this.va=this.vi=this.pv=p.speed;}
@@ -364,7 +382,12 @@ class Fusion{
    else if(this.lost<1.5)this.vi=Math.max(0,this.vi);
    this.ai+=(ar-this.ai)*(1-Math.exp(-dt/.05));}
   else{this.vi=this.va;this.ai=this.aa;}
-  const c=this.low?0:this.conf;this.v=Math.max(0,this.va*(1-c)+this.vi*c);this.a=this.aa*(1-c)+this.ai*c;
+  // hard board vibration swamps the motion sensor and invents acceleration: then lean on a smooth fit to the 25 Hz GPS speed instead
+  {const m=Math.hypot(...p.g),V=Fusion.V;this.gl+=(m-this.gl)*(1-Math.exp(-dt/1.5));this.gv+=((m-this.gl)**2-this.gv)*(1-Math.exp(-dt/1.5));
+   const bad=Math.max((Math.sqrt(this.gv)-V[1])/V[2],(Math.abs(1-this.gl)-.05)/.07);this.vib+=(Math.max(0,Math.min(1,bad))-this.vib)*(1-Math.exp(-dt/(bad>this.vib?.3:4)));
+   if(vg!==null){const e=vg-this.tv,w=V[0];this.tv+=(this.ta+2*w*e)*dt;this.ta+=w*w*e*dt;if(vg===0){this.tv=0;this.ta=0;}}else{this.tv+=this.ta*dt;this.ta*=Math.exp(-dt/.4);}}
+  if(this.shake)this.ta*=Math.exp(-dt/.12);
+  const c=this.low?0:this.conf*(1-this.vib);if(!this.low){this.va+=(this.tv-this.va)*this.vib;this.aa+=(this.ta-this.aa)*this.vib;}this.v=Math.max(0,this.va*(1-c)+this.vi*c);this.a=this.aa*(1-c)+this.ai*c;
   // on foot: a steady estimate averaged over a full left-right stride, and a quick one over a single step.
   // The quick one takes over as soon as the two disagree, which only happens when the pace really changes.
   if(this.low){const k=(this.smooth||5)/5;if(good){
@@ -383,7 +406,7 @@ class Fusion{
   if(this.low){this.v=this.sv;this.a=this.sa;}
   else if(vg===0){this.v=0;this.a=c?Math.max(0,this.ai)*c:0;if(this.a<.35)this.a=0;}
   if(this.shake&&!this.low)this.a*=.25;
-  if(this.lost>1.5){const q=Math.exp(-dt/1.2);this.va*=q;this.vi*=q;this.sv*=q;this.v*=q;this.a=this.aa=0;}
+  if(this.lost>1.5){const q=Math.exp(-dt/1.2);this.va*=q;this.vi*=q;this.sv*=q;this.v*=q;this.tv*=q;this.a=this.aa=this.ta=0;}
   // road slope over the last ~50 m
   if(good&&p.vAcc<4){this.dist+=this.v*dt;const h=this.hist,l=h[h.length-1];
    if(!l||this.dist-l[0]>2){h.push([this.dist,p.alt]);while(h.length>26)h.shift();
@@ -391,6 +414,8 @@ class Fusion{
      this.slope=Math.max(-.15,Math.min(.15,xy/xx));}}}
  }
 }
+
+Fusion.V=[4,.05,.05]; // GPS fit speed 1/s, vibration (g) where trust starts to fall, and the span over which it goes
 
 /* ---------- GPS signal: 0 none, up to 1 good, with a rough time until fully locked ---------- */
 class Signal{
@@ -533,9 +558,9 @@ PhoneFusion.P=[.48,1.55,.4];     // speed from step rate and strength, fitted to
 /* ---------- Virtual engine: road load, automatic gearbox, revs ---------- */
 const VEHICLES={board:{m:95,cda:.55,crr:.015},bike:{m:115,cda:.6,crr:.008}};
 class Drivetrain{
- constructor(){this.g=1;this.rpm=0;this.thr=0;this.hold=0;this.since=9;this.shift=0;this.over=0;this.heat=0;this.t=0;this.egt=.1;this.oil=0;this.tx=0;this.tv=0;this.lt=0;this.lim=0;this.x={};}
+ constructor(){this.g=1;this.rpm=0;this.thr=0;this.hold=0;this.since=9;this.shift=0;this.over=0;this.heat=0;this.t=0;this.egt=.1;this.oil=0;this.tx=0;this.tv=0;this.lt=0;this.lim=0;this.spool=this.bst=this.bov=0;this.pt=0;this.x={};}
  res(v,o,slope){const V=VEHICLES[o.vehicle];return v>.2?V.crr*9.81+.5*1.2*V.cda*v*v/V.m+9.81*(o.hills?slope:0)+.06*Math.abs(this.x.lat||0):0;}
- avail(v,o){const am=(.62-.05*o.sens)*9.81*Math.max(.15,Math.min(1,o.vmax/25)),x=Math.min(1,v/(o.vmax/3.6));return am*(1-.65*x)+this.res(v,o,0);}
+ avail(v,o){const am=(.74-.055*o.sens)*9.81*Math.max(.15,Math.min(1,o.vmax/25)),x=Math.min(1,v/(o.vmax/3.6));return am*(1-.45*x)+this.res(v,o,0);}
  ratios(o){const N=o.gears,sp=[1,1.9,2.7,3.4,4,4.5,5,5.5][N-1];return Array.from({length:N},(_,i)=>o.vmax/3.6*Math.pow(sp,-(1-Math.pow(i/Math.max(1,N-1),.85))*(N>1?1:0)));}
  step(dt,v,a,slope,o,e,x){ // x: cornering m/s2, road roughness 0 to 1 and altitude m, from the RaceBox
   this.x=x||{};const ice=e.kind==='ice',baro=Math.exp(-Math.max(-300,Math.min(5000,this.x.alt||0))/8434);
@@ -546,7 +571,7 @@ class Drivetrain{
    load=x>0?c+(1-c)*Math.tanh(x/am):c*Math.max(.15,1+x/.9);}
   else load=Math.max(0,Math.min(1,(a+this.res(v,o,slope))/this.avail(v,o)));
   const brake=Math.max(0,Math.min(1,-a/4));
-  this.thr+=(load-this.thr)*(1-Math.exp(-dt/(load>this.thr?(o.low?.09*o.smooth/5:.035):(o.low?.35*o.smooth/5:.11))));
+  this.thr+=(load-this.thr)*(1-Math.exp(-dt/(load>this.thr?(o.low?.09*o.smooth/5:.03+.014*(o.smooth||5)):(o.low?.35*o.smooth/5:.08+.02*(o.smooth||5)))));
   // demand rises at once and fades slowly, so gears are held between bursts
   const d0=Math.min(1,Math.max(this.thr,brake*(ice&&!o.low?.9:.6)));this.hold=Math.max(d0,this.hold*Math.exp(-dt/2.6));
   const d=Math.min(1,Math.pow(this.hold,1.15-.06*o.hold)),R=this.ratios(o),N=R.length;if(this.g>N)this.g=N;
@@ -564,30 +589,36 @@ class Drivetrain{
   // cold oil: a slightly fast idle for the first minute
   if(ice){this.oil+=(1-this.oil)*dt/(45-20*this.thr);if(v<v0)tr=Math.max(tr,e.idle*(1+.16*(1-this.oil)));}
   let out=this.thr;const cut=this.since<.11&&this.shift===1,blip=this.since<.2&&this.shift===-1;
-  if(e.idle){if(cut)out*=o.low?.55:.4;if(blip)out=Math.max(out,o.low?.2:.7);}
+  if(e.idle){if(cut)out*=o.low?.55:.6;if(blip)out=Math.max(out,o.low?.2:.7);}
   if(e.kind==='ev'&&v>v0)out=Math.max(out,brake*.6);
   this.rpm+=(tr-this.rpm)*(1-Math.exp(-dt/(this.since<.35?e.inertia*(o.low?2:1):e.inertia*.45)));if(!this.rpm)this.rpm=e.idle;
   // drivetrain wind-up: the shafts and tyres twist and spring back after a gear change or a stab of throttle
   const jk=(out-this.lt)/dt;this.lt=out;if(ice){this.tv+=(-(33*33)*this.tx-2*.17*33*this.tv+Math.max(-14,Math.min(14,jk))*(v>v0?1.1:.2))*dt;this.tx+=this.tv*dt;}else this.tx=0;
   const rf=this.rpm/e.red;this.egt+=(Math.min(1,.12+.88*Math.pow(this.thr*rf,.6))-this.egt)*(1-Math.exp(-dt/(this.thr*rf>this.egt?3:7)));this.heat=Math.max(this.heat*Math.exp(-dt/1.6),this.thr*rf);
   this.over=(out<.12&&rf>(o.low?.3:.2))?Math.max(this.heat,.35*Math.min(1,-a/1.5)):0;
-  const R1=this.rpm*(1+Math.max(-.03,Math.min(.03,this.tx))*(o.low?.4:1)),ct=ice&&(lc||cut&&!o.low)?1:0,L=e.vd?e.vd*(e.two?1:e.fires.length):0,map=(out<.04&&rf>.25?.24:.34+.63*Math.pow(out,.75))*baro;
+  const R1=this.rpm*(1+Math.max(-.03,Math.min(.03,this.tx))*(o.low?.4:1)),ct=ice&&(lc||cut&&!o.low)?1:0,L=e.vd?e.vd*(e.two?1:e.fires.length):0,map=(out<.04&&rf>.25?.24:.34+.63*Math.pow(out,.75))*(baro+this.bst);
+  // turbo: exhaust flow spins it up after a lag, boost follows, and lifting off dumps it
+  if(e.turbo){const fl=Math.min(1,Math.pow(Math.max(0,this.thr)*Math.min(1,rf*1.7),.6)*1.02),q=fl>this.spool?e.turbo[1]*(1.25-.75*rf):.95;this.spool+=(Math.max(.06+.12*rf,fl)-this.spool)*(1-Math.exp(-dt/q));
+   this.pt+=(this.thr-this.pt)*(1-Math.exp(-dt/.25));if(this.thr<.12&&this.pt>.3&&this.bst>.18&&this.bov<.1)this.bov=Math.min(1,this.bst/e.turbo[0]+.15);this.bov*=Math.exp(-dt/.2);
+   const bt=e.turbo[0]*Math.pow(Math.max(0,(this.spool-.3)/.7),1.6)*Math.min(1,this.thr*2.5);this.bst+=(bt-this.bst)*(1-Math.exp(-dt/(bt>this.bst?.12:.06)));}
+  else this.spool=this.bst=this.bov=0;
   // the figures this engine would show at full size
   const tq=ice?(ct?0:L*(e.two?125:100)*(map*1.12-.2)*(1-.55*Math.max(0,rf-.62)/.38*.6)-L*(5+7*rf)):0;
-  return{rpm:R1,cut:ct,egt:this.egt,rough:Math.min(1,this.x.rough||0),baro,map,torque:tq,power:tq*R1/9549,oil:this.oil,thr:out,load:this.thr,gear:v<v0?(N>1?'N':'–'):this.g,over:this.over};}
+  return{rpm:R1,spool:this.spool,boost:this.bst,bov:this.bov,cut:ct,egt:this.egt,rough:Math.min(1,this.x.rough||0),baro,map,torque:tq,power:tq*R1/9549,oil:this.oil,thr:out,load:this.thr,gear:v<v0?(N>1?'N':'–'):this.g,over:this.over};}
 }
 </script>
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=17;$('verN').textContent='Version '+VERSION;
+const VERSION=20;$('verN').textContent='Version '+VERSION;
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
 if(location.protocol.startsWith('http')){checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});}
-const DEF={engine:'v8',vehicle:'board',vmax:50,sens:5,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null,ride:null,smooth:5,gpsOpen:false,part:0,exh:2,size:100,lump:0,lockT:null};
+const DEF={engine:'v8',vehicle:'board',vmax:50,sens:3,sv:0,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null,ride:null,smooth:5,gpsOpen:false,part:0,exh:2,size:100,lump:0,turbo:100,lockT:null};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('rideEngine')||'{}')};}catch(e){}
 if(!ENGINES[S.engine])S.engine='v8';
+if(!S.sv){S.sv=18;if(!S.ride&&S.sens>3)S.sens=3;else if(S.ride&&S.ride[1]>3)S.ride[1]=3;} // one time: move saved settings to the calmer default
 const save=()=>{try{localStorage.setItem('rideEngine',JSON.stringify(S));}catch(e){}};
 const E=()=>ENGINES[S.engine],opts=()=>({vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,hills:S.hills,low:S.vmax<=20&&!!(live||ph),smooth:S.smooth,gears:S.gears[S.engine]||E().gears});
 const say=(t,c)=>{const s=$('status');s.textContent=t;s.className=c||'';};
@@ -632,7 +663,7 @@ $('ping').onclick=async()=>{try{if(!ctx)await makeAudio();ctx.resume();send({pin
 const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let log=[],recOn=false,recT=0,recKey='',shared=true;
 const COLS='type,ms,gps_ms,fix_type,fix_ok,sats,speed_mps,speed_err,pos_err,alt,alt_err,heading,gx,gy,gz,wx,wy,wz,est_v,est_a,out_v,rpm,throttle,load,gear,bad';
-const setKey=()=>JSON.stringify({source:ph?'iphone':'racebox',engine:S.engine,part:S.part,exh:S.exh,size:S.size,lump:S.lump,vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,smooth:S.smooth,hills:S.hills,lead:S.lead,pop:S.pop,gears:opts().gears,dir:ph?undefined:fusion.dir});
+const setKey=()=>JSON.stringify({source:ph?'iphone':'racebox',engine:S.engine,part:S.part,exh:S.exh,size:S.size,lump:S.lump,turbo:S.turbo,vehicle:S.vehicle,vmax:S.vmax,sens:S.sens,hold:S.hold,smooth:S.smooth,hills:S.hills,lead:S.lead,pop:S.pop,gears:opts().gears,dir:ph?undefined:fusion.dir});
 function logRow(p,f=fusion){if(!recOn)return;const ms=Math.round(performance.now()-recT),k=setKey();if(k!==recKey){recKey=k;log.push('# set,'+ms+','+k);}
  log.push(['d',ms,p.t,p.ft,p.fix?1:0,p.sats,p.speed,p.sAcc??'',+p.hAcc.toFixed(3),+p.alt.toFixed(3),+p.vAcc.toFixed(3),p.head.toFixed(1),...p.g,...p.w,f.v.toFixed(3),f.a.toFixed(3),showV.toFixed(3),Math.round(st.rpm),st.thr.toFixed(3),st.load.toFixed(3),st.gear,parser.bad].join(','));
  if(ms>1800000)recStop('Stopped at the 30 minute limit. ');}
@@ -662,8 +693,8 @@ async function link(){
  parser.q.length=0;c.addEventListener('characteristicvaluechanged',onData);await c.startNotifications();
  live=true;last=performance.now();times=[];$('test').hidden=true;$('gps').hidden=false;trace=[];$('dName').textContent=dev.name||'RaceBox';$('connect').textContent='Disconnect';say('RaceBox connected. Waiting for data.','good');}
 async function dropped(){live=false;times=[];if(!want)return;
- for(let i=0;want&&i<40;i++){say('RaceBox connection lost. Reconnecting…','bad');try{await link();return;}catch(e){await new Promise(r=>setTimeout(r,1500));}}
- if(want){want=false;off();say('Could not reconnect. Press Connect RaceBox to try again.','bad');}}
+ for(let i=0;want&&i<40;i++){say((had?lostMsg()+' ':'')+'Reconnecting to the RaceBox…','bad');try{await link();return;}catch(e){await new Promise(r=>setTimeout(r,1500));}}
+ if(want){want=false;if(on)$('start').click();off();say('Could not reconnect. Press Connect RaceBox to try again.','bad');}}
 /* signal colour and countdown. "Good" is what the RaceBox reaches on a normal ride; the iPhone never gets that close, so it has its own mark */
 let sig=null,sigK='',trk='';
 const sigC=q=>'rgb('+[[226,104,38],[242,172,44]].reduce((a,b)=>a.map((x,i)=>Math.round(x+(b[i]-x)*q))).join()+')'; // orange, turning to amber as the lock gets closer
@@ -728,7 +759,7 @@ function openPhone(mot,onGps){
  h.onM=e=>{const g=e.accelerationIncludingGravity,w=e.rotationRate;if(!g||g.x==null)return;h.acc[0]+=g.x;h.acc[1]+=g.y;h.acc[2]+=g.z;h.n++;h.lastAcc=performance.now();h.mt.push(h.lastAcc);if(w&&w.alpha!=null){h.rot[0]+=w.alpha;h.rot[1]+=w.beta;h.rot[2]+=w.gamma;h.rn++;}};
  addEventListener('devicemotion',h.onM);
  h.watch=navigator.geolocation.watchPosition(p=>{const c=p.coords,now=performance.now()/1000,lag=Math.max(0,Math.min(2,(Date.now()-p.timestamp)/1000)),sp=c.speed!=null&&c.speed>=0?c.speed:null;
-   h.err='';h.ft.push(now*1000);h.crs=course(h,c,now-lag);const tr=travel(h,c,now-lag,sp),use=sp??(S.vmax>20&&tr?tr.v:null);h.src=sp!==null?'gps':use!==null?'pos':'';if(use!==null)h.vT=now;h.f.gps(use,c.accuracy,sp===null&&tr?tr.t:now-lag,now,h.crs);Object.assign(h.pk,{t:Math.round((now-lag)*1000),ft:3,fix:h.f.good,speed:use==null?0:+use.toFixed(3),noSpeed:use==null,hAcc:c.accuracy,alt:c.altitude||0,vAcc:c.altitudeAccuracy||99,head:h.crs||0,lat:c.latitude,lon:c.longitude});if(onGps)onGps(p,sp);},
+   h.err='';h.ft.push(now*1000);h.lf=now*1000;h.crs=course(h,c,now-lag);const tr=travel(h,c,now-lag,sp),use=sp??(S.vmax>20&&tr?tr.v:null);h.src=sp!==null?'gps':use!==null?'pos':'';if(use!==null)h.vT=now;h.f.gps(use,c.accuracy,sp===null&&tr?tr.t:now-lag,now,h.crs);Object.assign(h.pk,{t:Math.round((now-lag)*1000),ft:3,fix:h.f.good,speed:use==null?0:+use.toFixed(3),noSpeed:use==null,hAcc:c.accuracy,alt:c.altitude||0,vAcc:c.altitudeAccuracy||99,head:h.crs||0,lat:c.latitude,lon:c.longitude});if(onGps)onGps(p,sp);},
   e=>{h.err=e.code===1?'Location is blocked. In iPhone Settings, open Privacy & Security, then Location Services, and allow it for this browser.':'Waiting for iPhone GPS. Go outside with a clear view of the sky.';},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
  return h;}
 function closePhone(h){if(h.watch!=null)navigator.geolocation.clearWatch(h.watch);removeEventListener('devicemotion',h.onM);}
@@ -757,7 +788,7 @@ $('cmp').onclick=async()=>{
 setInterval(()=>{if(!ph)return;const h=ph,t=performance.now();while(h.mt[0]<t-2000)h.mt.shift();while(h.ft[0]<t-6000)h.ft.shift();const m=h.mt.length/2;
  $('dFix').textContent=h.pk.ft?(h.f.good?'Locked':'Weak'):'Searching';$('dHz').textContent=(h.ft.length/6).toFixed(1)+' GPS, '+m.toFixed(0)+' motion per second';$('dBad').textContent='–';
  $('dImu').textContent=!m?'Not available':h.f.low?'Following your steps':h.f.conf>.3?'Active':'Learning direction';
- if(h.err)say(h.err,'bad');else if(!h.pk.ft||!h.f.good)say('The engine stays at idle until there is a GPS speed.');
+ if(h.err)say(h.err,'bad');else if(lostT>1)say(lostMsg(),'bad');else if(!h.pk.ft||!h.f.good)say('The engine stays at idle until there is a GPS speed.');
  else if(performance.now()/1000-(h.vT||0)>5)say('The iPhone is not giving a speed right now, so the engine fades to idle. Try a higher or outside pocket.','bad');else if(!m)say('iPhone GPS live, but motion is blocked, so the response will be slow. Close this page, reopen it and allow motion.','bad');else say('');save();},500);
 
 /* test vehicle */
@@ -775,11 +806,20 @@ function testStep(dt,o){if(auto!==null){auto+=dt;let t=auto,i=0;while(i<DEMO.len
  tv=Math.max(0,Math.min(o.vmax/3.6*1.03,tv+ta*dt));if(tv===0&&!u)ta=0;return[tv,ta,0];}
 
 /* main loop */
-let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,off0=9;
+const LOST=10; // seconds without a signal before the engine cuts out
+let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0,run0=0,off0=9,srcK='',holdV=0,lostT=0,lostN=0,had=false,gone=false,lk=1;
 function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
  if(ph){phoneStep();const f=ph.f;v=f.v;a=f.a;sl=0;}
  else if(want||live){if(bg)bgStep();const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
  else[v,a,sl]=testStep(dt,o);
+ // signal lost after we had it: the engine dies at once instead of holding its last note, and picks up again when the signal returns
+ {const k=ph?'p':want||live?'r':'';if(k!==srcK){srcK=k;had=gone=false;}}
+ let miss=false;
+ if(ph){if(ph.f.good&&ph.vT)had=true;miss=now-(ph.lf||now)>2500;}
+ else if(want||live){miss=!live||now-last>350||fusion.lost>.3;if(!miss&&fusion.good){had=true;holdV=v;}else if(had&&miss){v=holdV;a=sl=0;}} // a short dropout: carry on at the last speed
+ else had=false;
+ lostT=had&&miss?lostT+(now-lostN)/1000:0;lostN=now;gone=lostT>=LOST;
+ if(gone){v=a=sl=0;}lk=Math.max(0,Math.min(1,lk+(gone?-dt/.35:dt/.4)));
  // glide between packets instead of stepping 25 times a second
  glide=Math.max(0,glide+a*dt);glide+=(v-glide)*(1-Math.exp(-dt/(live||ph?.03+.01*S.smooth:.01)));if(v===0&&glide<.05)glide=0;v=glide;ga+=(a-ga)*(1-Math.exp(-dt/.03));a=ga;
  showV=v;st=drive.step(dt,Math.max(0,v+(v>.15?a*S.lead/1000:0)),a,sl,o,E(),!ph&&live?{lat:fusion.lat,rough:o.low?0:fusion.rough,alt:fusion.alt}:{});
@@ -788,8 +828,11 @@ function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performan
   if(on){run0+=dt;off0=0;if(run0<.75){rpm=230+35*Math.sin(run0*40);cut=1;crank=1;}else if(run0<2.2){const u=run0-.75;rpm=Math.max(rpm,E().idle*(u<.18?.35+u*6.6:1+.55*Math.exp(-(u-.18)*3)));}}
   else{off0+=dt;if(run0>1&&off0<.55){run=1;cut=1;rpm*=Math.max(.05,1-off0/.6);}else run0=0;}}
  else run0=0;
- send({engine:S.engine,rpm,thr:crank?.15:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump},a:S.part===2?0:1,b:S.part===1?0:1,on:run,vol:S.vol/100,pop:S.pop/10});}
+ if(lk<1){rpm*=lk;run=run&&lk>.02?1:0;if(gone){cut=1;crank=0;st.over=st.bov=st.boost=st.spool=0;}st={...st,rpm,thr:gone?0:st.thr,load:gone?0:st.load};}
+ send({live:1,engine:S.engine,spool:crank?0:st.spool,boost:st.boost,bov:st.bov,rpm,thr:crank?.15:st.thr,over:st.over,cut,crank,egt:st.egt,rough:st.rough,baro:st.baro,mod:{ex:S.exh,size:S.size/100,lump:S.lump,turbo:S.turbo/100},a:S.part===2?0:1,b:S.part===1?0:1,on:run,vol:S.vol/100,pop:S.pop/10});}
 setInterval(tick,12);
+
+const lostMsg=()=>gone?'GPS signal lost. The engine has cut out until it returns.':'GPS signal lost. The engine cuts out in '+Math.ceil(LOST-lostT)+' s unless it returns.';
 
 /* display */
 const cv=$('dial'),cx=cv.getContext('2d');
@@ -809,20 +852,20 @@ function draw(){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;i
 setInterval(()=>{if(!want&&!live)return;const age=performance.now()-last;$('dBad').textContent=parser.bad;if(!pk)return;
  $('dBat').textContent=pk.bat+'%'+(pk.charging?', charging':'');$('dFix').textContent=(pk.fix?'Locked, ':'Searching, ')+pk.sats+' satellites';
  const hz=times.length>1?(times.length-1)/((times[times.length-1]-times[0])/1000):0;$('dHz').textContent=age>1500?'No data':hz.toFixed(0)+' per second';
- $('dImu').textContent=fusion.low?'Off for walking speeds':fusion.shake||fusion.moved&&!fusion.dir?'RaceBox moved, relearning':fusion.dir?'Active':'Learning direction';
- if(live){if(age>1500||!fusion.good)say('The engine stays at idle until there is a GPS speed.');else if(pk.bat===0)say('RaceBox battery is flat. Disconnect and charge it.','bad');else if(hz<22&&times.length>20)say('Connected, but data is arriving at '+hz.toFixed(0)+' per second instead of 25. If recording is on in the RaceBox app, turn it off.');else say('');}save();},500);
+ $('dImu').textContent=fusion.low?'Off for walking speeds':fusion.vib>.5?'Heavy vibration, using GPS':fusion.shake||fusion.moved&&!fusion.dir?'RaceBox moved, relearning':fusion.dir?'Active':'Learning direction';
+ if(live){if(lostT>1)say(lostMsg(),'bad');else if(age>1500||!fusion.good)say('The engine stays at idle until there is a GPS speed.');else if(pk.bat===0)say('RaceBox battery is flat. Disconnect and charge it.','bad');else if(hz<22&&times.length>20)say('Connected, but data is arriving at '+hz.toFixed(0)+' per second instead of 25. If recording is on in the RaceBox app, turn it off.');else say('');}save();},500);
 
 /* settings */
 for(const[t,k]of[['Petrol','ice'],['Electric','ev'],['Fantasy','retro']]){const g=document.createElement('optgroup');g.label=t;for(const[id,e]of Object.entries(ENGINES))if(e.kind===k)g.append(new Option(e.name,id));$('engine').append(g);}
-EXH.forEach((t,i)=>$('exh').append(new Option(t,i)));$('exh').onchange=()=>{S.exh=+$('exh').value;save();ui();};$('modR').onclick=()=>{S.exh=2;S.size=100;S.lump=0;S.pop=4;save();ui();};
+EXH.forEach((t,i)=>$('exh').append(new Option(t,i)));$('exh').onchange=()=>{S.exh=+$('exh').value;save();ui();};$('modR').onclick=()=>{S.exh=2;S.size=100;S.lump=0;S.turbo=100;S.pop=4;save();ui();};
 $('engine').onchange=()=>{S.engine=$('engine').value;save();ui();};
 for(const b of $('part').children)b.onclick=()=>{S.part=+b.dataset.p;save();ui();};
 setInterval(()=>{if(!$('engD').open)return;const e=E(),ice=e.kind==='ice',n=(x,d=0)=>x.toFixed(d),R=[['Engine speed',n(Math.round(st.rpm/10)*10)+' rpm'],['Gear',st.gear],['Throttle',n(st.thr*100)+'%'],['Engine load',n(st.load*100)+'%']];
- if(ice)R.push(['Intake pressure',n(st.map*101.3)+' kPa'],['Torque',n(st.torque)+' Nm'],['Power',n(st.power)+' kW'],['Exhaust gas',n(280+620*st.egt)+' °C'],['Oil warm-up',n(st.oil*100)+'%'],['Ignition',st.cut?'Cut':st.over>0?'Overrun':'Firing']);
+ if(ice)R.push(['Intake pressure',n(st.map*101.3)+' kPa'],['Torque',n(st.torque)+' Nm'],['Power',n(st.power)+' kW'],['Exhaust gas',n(280+620*st.egt)+' °C'],['Oil warm-up',n(st.oil*100)+'%'],...(e.turbo?[['Turbo boost',n(st.boost*101.3)+' kPa'],['Turbo speed',n(Math.round(st.spool*150)*1000)+' rpm']]:[]),['Ignition',st.cut?'Cut':st.over>0?'Overrun':'Firing']);
  if(live&&!ph)R.push(['Cornering',n(Math.abs(fusion.lat)/9.81,2)+' g'],['Road roughness',n(fusion.rough*100)+'%'],['Air density',n(st.baro*100)+'%']);
  $('engL').replaceChildren(...R.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d];}));},250);
-const F={size:v=>v+'%',lump:v=>v==0?'Standard':v<0?'Smoother':'Lumpier',vmax:v=>v+' km/h',sens:v=>v,hold:v=>v,smooth:v=>v,vol:v=>v+'%',pop:v=>v==0?'Off':v,lead:v=>v+' ms'};
-function ui(){$('walk').textContent=S.ride?'End walk and jog test and restore ride settings':'Set up a walk and jog test (15 km/h)';$('engine').value=S.engine;$('exh').value=S.exh;$('modD').hidden=E().kind!=='ice';wire();{const n=PARTS(E().kind),B=$('part').children;B[0].textContent=n[0];B[1].textContent=n[1];for(const b of B)b.setAttribute('aria-pressed',+b.dataset.p===S.part);}
+const F={turbo:v=>v==0?'Off':v+'%',size:v=>v+'%',lump:v=>v==0?'Standard':v<0?'Smoother':'Lumpier',vmax:v=>v+' km/h',sens:v=>v,hold:v=>v,smooth:v=>v,vol:v=>v+'%',pop:v=>v==0?'Off':v,lead:v=>v+' ms'};
+function ui(){$('walk').textContent=S.ride?'End walk and jog test and restore ride settings':'Set up a walk and jog test (15 km/h)';$('engine').value=S.engine;$('exh').value=S.exh;$('modD').hidden=E().kind!=='ice';$('turboW').hidden=!E().turbo;wire();{const n=PARTS(E().kind),B=$('part').children;B[0].textContent=n[0];B[1].textContent=n[1];for(const b of B)b.setAttribute('aria-pressed',+b.dataset.p===S.part);}
  for(const k in F){$(k).value=S[k];$(k+'O').textContent=F[k](S[k]);}const g=S.gears[S.engine]||E().gears;$('gears').value=g;$('gearsO').textContent=g;$('vehicle').value=S.vehicle;$('hills').checked=S.hills;}
 for(const k in F)$(k).oninput=()=>{S[k]=+$(k).value;save();ui();};
 const setV=x=>{S.vmax=Math.max(3,Math.min(100,x));save();ui();};$('vm').onclick=()=>setV(S.vmax-1);$('vp').onclick=()=>setV(S.vmax+1);
