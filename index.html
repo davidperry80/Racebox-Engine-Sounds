@@ -11,6 +11,7 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:520px;margin:0 auto;padding:12px 16px 40px}
+#ver{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;font-size:16px}#ver b{font-size:20px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
 #dial{display:block;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/.8}
 button,select,input{font:inherit;color:inherit}
 button{border:1.5px solid var(--ink);background:transparent;border-radius:8px;min-height:48px;padding:8px 14px;font-weight:600;cursor:pointer}
@@ -41,10 +42,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:1
 dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #gps{margin-top:6px}#gps[hidden]{display:none}.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.big b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.big span{font-size:14px;color:var(--dim)}
 #trace{display:block;width:100%;height:90px;margin:10px 0}
+#bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1.5px solid var(--ink)}#bar[hidden]{display:none}#barS{grid-column:1/-1;grid-row:1;font-size:15px;font-variant-numeric:tabular-nums}
+body.recording main{padding-bottom:150px}
 p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 </style>
 </head>
 <body><main>
+<header id="ver"><span>Ride Engine</span><b id="verN"></b></header>
+<button id="upd" class="primary" hidden></button>
 <canvas id="dial" role="img" aria-label="Rev counter, gear and speed"></canvas>
 <button id="start" class="primary" style="width:100%;margin-bottom:10px">Start engine</button>
 <div class="row"><button id="connect">Connect RaceBox</button><button id="phone">Use iPhone sensors</button></div>
@@ -63,8 +68,10 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 
 <section><h2>Test recording</h2>
  <div class="row"><button id="rec" disabled>Start recording</button><button id="mark" disabled>Mark a bad moment</button></div>
+ <button id="cmp" disabled style="width:100%;margin-top:10px">Record RaceBox and iPhone together</button>
  <p class="n" id="recS" role="status">Connect the RaceBox or use iPhone sensors to record a test.</p>
  <div class="row" style="margin-top:10px"><button id="exp" disabled>Export file</button><button id="copy" disabled>Copy as text</button></div>
+ <p class="n">Avoid scrolling while you test. On an iPhone, scrolling pauses the motion and GPS data.</p>
  <p class="n">Records speed, motion and engine data. Your map position is left out.</p>
 </section>
 
@@ -95,9 +102,9 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <dt>Motion sensor</dt><dd id="dImu">–</dd><dt>Bad packets</dt><dd id="dBad">0</dd></dl>
  <p class="n">Fix the RaceBox or iPhone firmly to the vehicle, any way up. After a few firm accelerations and stops, the app works out which way is forward and responds faster.</p>
  <button id="relearn" style="margin-top:10px">Relearn mounting direction</button>
- <p class="n">Version 8</p>
 </section>
 </main>
+<div id="bar" hidden><button id="barMark">Mark a bad moment</button><span id="barS"></span><button id="barStop" class="primary on">Stop recording</button></div>
 
 <script id="core">
 /* ---------- Sounds ---------- */
@@ -254,50 +261,80 @@ class Fusion{
  }
 }
 
-/* ---------- iPhone sensors: GPS about once a second, motion about 60 times a second in between ---------- */
+/* ---------- iPhone sensors: motion drives the estimate, GPS (once a second and 1 to 3 seconds late) keeps it honest ---------- */
 class PhoneFusion{
  constructor(dir){this.dir=dir||null;this.reset();}
- reset(){Object.assign(this,{v:0,a:0,slope:0,good:false,low:false,smooth:5,I:0,mm:9.81,hist:[],slow:null,lp:[0,0,0],bias:0,binit:0,corr:0,vi:0,ai:0,va:0,fix:null,prev:null,aG:0,vr:0,conf:this.dir?.5:0,sum:[0,0,0],sumT:0,S:[0,0,0],D:0,start:0,still:0,now:0,motion:false,vs:0,as:0});}
+ reset(){const L=PhoneFusion.LAGS;Object.assign(this,{v:0,a:0,slope:0,good:false,low:false,smooth:5,now:0,motion:false,hist:[],fix:null,prev:null,aG:0,va:0,vr:0,as:0,
+   I:0,mm:9.81,still:0,noAcc:9,slow:null,bias:0,binit:0,corr:0,vi:0,ai:0,conf:this.dir?.5:0,sum:[0,0,0],
+   lag:1,LS:L.map(()=>({S:[0,0,0],D:0,H:0})),
+   base:9.81,x:0,e2:0,E:0,up:0,pk:0,last:-9,er:0,iv:[],f:0,vs:0,cal:1,bad:0,trust:1,moved:-9});}
  at(t){const h=this.hist;for(let i=h.length-1;i>=0;i--)if(h[i][0]<=t)return h[i];return h[0];}
  gps(speed,acc,ts,now){
   this.good=acc<=35;if(!this.good)return;if(speed===null)speed=this.still>.5?0:null;if(speed===null)return;
-  if(speed<.3)speed=0;ts-=.3; // iPhone speed describes a moment slightly before its timestamp
-  const p=this.fix,f={s:speed,t:Math.min(ts,now),got:now,h:this.at(Math.min(ts,now))};if(p&&f.t-p.t<.2)return;
-  if(p){const dt=f.t-p.t,ac=Math.max(-6,Math.min(6,(f.s-p.s)/dt));this.aG=dt<3?this.aG*.35+ac*.65:0;
-   // which way is forward? compare the speed change with the push the phone felt over the same second
-   if(!this.low&&dt<2.5&&f.h&&p.h&&Math.abs(f.s-p.s)>.5){const d=f.s-p.s,h=[0,1,2].map(i=>f.h[3][i]-p.h[3][i]);for(let i=0;i<3;i++)this.S[i]+=h[i]*d;this.D+=d*d;
-    const m=Math.hypot(...this.S);if(this.D>12&&m/this.D>.5&&m/this.D<1.7)this.dir=this.S.map(x=>x/m);if(this.D>120){this.D*=.5;this.S=this.S.map(x=>x*.5);}}
-   if(this.dir&&f.h&&dt<3){const e=f.s-f.h[1];this.corr+=.65*e;this.bias-=.18*e/Math.max(.8,dt);}}
+  if(speed<.3)speed=0;ts=Math.min(ts,now);const p=this.fix;if(p&&ts-p.t<.2)return;const f={s:speed,t:ts,got:now};
+  if(p){const dt=ts-p.t;this.aG=dt<3?this.aG*.35+Math.max(-6,Math.min(6,(f.s-p.s)/dt))*.65:0;
+   if(!this.low&&dt<2.5&&this.hist.length>50){
+    // which way is forward, and how late is this GPS? try several delays and keep the one where motion explains the speed changes best
+    const d=f.s-p.s;let best=0,bl=null;PhoneFusion.LAGS.forEach((L,k)=>{const A=this.at(ts-L),B=this.at(p.t-L),q=this.LS[k];if(ts-L-dt<this.hist[0][0])return;const h=[0,1,2].map(i=>A[2][i]-B[2][i]);
+      for(let i=0;i<3;i++)q.S[i]+=h[i]*d;q.D+=d*d;q.H+=h[0]*h[0]+h[1]*h[1]+h[2]*h[2];if(q.D>150){q.S=q.S.map(x=>x*.5);q.D*=.5;q.H*=.5;}
+      const m=Math.hypot(...q.S),r=m/Math.sqrt(q.D*q.H+1e-6);if(q.D>12&&m/q.D>.45&&m/q.D<1.8&&r>best){best=r;bl=[L,q.S.map(x=>x/m)];}});
+    if(bl&&best>.55){this.lag+=(bl[0]-this.lag)*(this.dir?.3:1);this.dir=bl[1];}}
+   if(!this.low&&this.dir&&dt<3){const h=this.at(ts-this.lag);if(h){const e=f.s-h[1];this.corr+=.55*e;this.bias-=.14*e/Math.max(.8,dt);}}
+   if(this.low){ // compare with what the steps said when this GPS reading was really true
+    let a=0,n=0;for(const h of this.hist)if(h[0]>ts-3&&h[0]<ts-1.2){a+=h[3];n++;}a=n?a/n:0;
+    if(a>.7&&f.s>.7){const r=f.s*this.cal/a;if(r<2.2&&r>.45)this.cal+=(Math.max(.75,Math.min(1.35,r))-this.cal)*.06;this.bad=r>2.4?this.bad+1:Math.max(0,this.bad-1);}
+    else if(a>.7||f.s<.7)this.bad=Math.max(0,this.bad-1);this.trust=this.bad>=4?0:this.bad<=1?1:this.trust;}}
   else this.vi=this.va=f.s;
-  this.fix=f;if(speed>0)this.start=0;}
- step(acc,dt,now){ // acc: averaged reading in m/s2 including gravity, or null
-  this.now=now;if(dt<=0)return;
-  if(acc){this.motion=true;const m=Math.hypot(...acc);this.mm+=(m-this.mm)*(1-Math.exp(-dt/1));this.I=Math.sqrt(this.I*this.I+((m-this.mm)**2-this.I*this.I)*(1-Math.exp(-dt/.3)));
-   if(!this.slow)this.slow=acc.slice();const q=1-Math.exp(-dt/(this.fix&&this.fix.s===0?1.5:8));for(let i=0;i<3;i++){if(!this.fix||this.fix.s===0||Math.abs(this.aG)<.25)this.slow[i]+=(acc[i]-this.slow[i])*q;this.sum[i]+=(acc[i]-this.slow[i])*dt;}
+  this.fix=f;}
+ steps(m,dt,now){this.base+=(m-this.base)*(1-Math.exp(-dt/.6));const o=this.x;this.x+=(m-this.base-this.x)*(1-Math.exp(-dt/.045));
+  this.e2+=(this.x*this.x-this.e2)*(1-Math.exp(-dt/(this.x*this.x>this.e2?.2:.3)));this.E=Math.sqrt(this.e2);
+  if(this.x>o){this.up=1;this.pk=this.x;}
+  else if(this.up&&this.pk-this.x>.12*this.E){this.up=0;if(this.pk>Math.max(.45,.5*this.E)&&now-this.last>.27){const d=now-this.last;this.last=now;
+    const old=this.iv.length?this.iv.reduce((a,b)=>a+b,0)/this.iv.length:0;
+    if(this.skip)this.skip=0;else if(old&&d>1.6*old&&d<2.5*old)this.iv.push(d/2); // one step was too soft to notice
+    else if(d<.95)this.iv.push(d);else if(d>1.6)this.iv=[];if(this.iv.length>3)this.iv.shift();
+    const n=this.iv.length;this.f=n?n/this.iv.reduce((a,b)=>a+b,0):0;}}
+  const gap=now-this.last;let v=0;
+  this.er+=(this.E-this.er)*(1-Math.exp(-dt/(this.E>this.er?.5:2)));const fade=Math.min(1,this.E/(this.er+.01)/.5); // stride energy collapsing means slowing down now
+  const win=this.E>.55&&fade===1&&this.iv.length>1?1.25:.8;if(gap<win){const f=this.f?Math.min(3.3,this.f):1.35;v=PhoneFusion.P[0]*Math.pow(f,PhoneFusion.P[1])*Math.max(.7,Math.min(1.4,Math.pow(this.E/1.35,PhoneFusion.P[2])));v*=fade;if(gap>.7*win)v*=.8;if(!this.iv.length&&this.E<.5)v=0;this.moved=now;}
+  if(this.E<.3)v=0;this.vs=v*this.cal;}
+ step(acc,dt,now){ // acc: averaged reading in m/s2 including gravity, or null when the phone sends nothing
+  this.now=now;if(dt<=0)return;const f=this.fix,k=this.smooth/5;
+  if(acc){this.motion=true;
+   const m=Math.hypot(...acc);if(this.noAcc>.15){this.x=0;this.up=0;this.base=this.base*.5+m*.5;this.last=now-.1;this.skip=1;this.mm=m;} // resuming after a freeze: do not count the jump as a step
+   this.noAcc=0;this.mm+=(m-this.mm)*(1-Math.exp(-dt));this.I=Math.sqrt(this.I*this.I+((m-this.mm)**2-this.I*this.I)*(1-Math.exp(-dt/.3)));this.steps(m,dt,now);
+   if(!this.slow)this.slow=acc.slice();const q=1-Math.exp(-dt/(f&&f.s===0&&this.still>.2?1.5:8));for(let i=0;i<3;i++){if(!f||this.still>.2||Math.abs(this.aG)<.25)this.slow[i]+=(acc[i]-this.slow[i])*q;this.sum[i]+=(acc[i]-this.slow[i])*dt;}
    this.still=this.I<.3?this.still+dt:0;}
-  const f=this.fix,age=f?now-f.t:9,k=this.smooth/5;
-  if(f&&now-f.got>3.5)this.good=false;
+  else this.noAcc+=dt;
+  const live=this.motion&&this.noAcc<.3,frozen=this.motion&&!live,age=f?now-f.t:9;
+  if(f&&now-f.got>4)this.good=false;
   // GPS-only estimate, leaning along the recent trend
-  const lean=PhoneFusion.K[0],w=PhoneFusion.K[1]/(.6+.4*k);
-  let tg=f?Math.max(0,f.s+this.aG*Math.min(age+.25,1.7)*(f.s===0?0:lean)):0;
-  if(this.motion&&f&&f.s<2.2&&this.still>.35)tg=0;                       // clearly standing still
-  if(this.low&&this.motion&&f&&f.s===0){this.start=this.I>.7?this.start+dt:0;if(this.start>.3&&this.start<2.5)tg=1;} // first steps
+  let tg=f?Math.max(0,f.s+this.aG*Math.min(age+.25,1.7)*(f.s===0?0:PhoneFusion.K[0])):0,w=PhoneFusion.K[1]/(.6+.4*k);
+  if(this.low){
+   const recent=now-this.moved;
+   if(this.trust&&live&&(this.vs>0||recent<4)){tg=this.vs;w=PhoneFusion.K[2]/(.6+.4*k);}      // walking, jogging, or just stopped
+   else if(this.trust&&frozen&&this.noAcc<3)tg=this.hold??0;                                   // no motion data: carry on as before
+   else if(live&&this.still>.5)tg=0;
+   else if(!f||f.s<.7)tg=0;
+   if(live)this.hold=this.vs;}
+  else if(live&&f&&f.s<2.2&&this.still>.35)tg=0;
   this.vr+=(w*w*(tg-this.va)-2*w*this.vr)*dt;this.va+=this.vr*dt;if(this.va<0||(tg===0&&this.va<.08)){this.va=0;this.vr=0;}
   let v=this.va,a=this.vr;
-  if(!this.low&&this.dir&&acc){this.conf=Math.min(1,this.conf+dt/3);
-   const fw=acc[0]*this.dir[0]+acc[1]*this.dir[1]+acc[2]*this.dir[2];if(!this.binit){this.binit=1;this.bias=this.slow[0]*this.dir[0]+this.slow[1]*this.dir[1]+this.slow[2]*this.dir[2];this.vi=this.va;}
-   const ar=fw-this.bias,c=this.corr*(1-Math.exp(-dt/.25));this.corr-=c;this.vi=Math.max(0,this.vi+ar*dt+c);
-   for(const h of this.hist)h[1]+=c;
-   if(f&&f.s===0&&this.still>.35){this.vi*=Math.exp(-dt/.08);if(this.vi<.05)this.vi=0;this.corr=0;this.bias+=ar*Math.min(1,dt/.5);}
+  if(!this.low&&this.dir&&live&&acc){this.conf=Math.min(1,this.conf+dt/3);
+   const D=this.dir,fw=acc[0]*D[0]+acc[1]*D[1]+acc[2]*D[2];if(!this.binit){this.binit=1;this.bias=this.slow[0]*D[0]+this.slow[1]*D[1]+this.slow[2]*D[2];this.vi=this.va;}
+   const ar=fw-this.bias,c=this.corr*(1-Math.exp(-dt/.3));this.corr-=c;this.vi=Math.max(0,this.vi+ar*dt+c);for(const h of this.hist)h[1]+=c;
+   if(this.still>.35&&(!f||f.s<2.5)){this.vi*=Math.exp(-dt/.08);if(this.vi<.05)this.vi=0;this.corr=0;this.bias+=ar*Math.min(1,dt/.5);}
    this.ai+=(ar-this.ai)*(1-Math.exp(-dt/.09));v=v*(1-this.conf)+this.vi*this.conf;a=a*(1-this.conf)+this.ai*this.conf;}
   else if(this.low)this.binit=0;
-  if(!this.good){this.va*=Math.exp(-dt/1.2);this.vi*=Math.exp(-dt/1.2);v=Math.min(v,this.va);a=0;}
-  this.hist.push([now,this.vi,this.I,this.sum.slice()]);while(this.hist.length&&this.hist[0][0]<now-4)this.hist.shift();
-  if(v<.12&&!(f&&f.s>0)&&tg===0)v=0;
-  this.v=v;this.as+=(a-this.as)*(1-Math.exp(-dt/((this.low?.22:.05)*k)));this.a=v===0?0:this.as;}
+  else if(frozen&&this.dir){this.vi+=(tg-this.vi)*(1-Math.exp(-dt/1.5));v=v*(1-this.conf)+this.vi*this.conf;a=0;}
+  if(!this.good&&!(this.low&&live&&this.vs>0)){this.va*=Math.exp(-dt/1.2);this.vi*=Math.exp(-dt/1.2);v=Math.min(v,this.va);a=0;}
+  this.hist.push([now,this.vi,this.sum.slice(),this.vs]);while(this.hist.length&&this.hist[0][0]<now-7)this.hist.shift();
+  this.v=v<.05?0:v;this.as+=(a-this.as)*(1-Math.exp(-dt/((this.low?.12:.05)*k)));this.a=this.v===0?0:this.as;}
 }
+PhoneFusion.LAGS=[.3,.6,.9,1.2,1.5,1.8,2.1,2.4,2.7,3];
+PhoneFusion.K=[.5,5,6];         // GPS lean, GPS tracking rate, step tracking rate
+PhoneFusion.P=[.48,1.55,.4];     // speed from step rate and strength, fitted to a RaceBox recording
 
-PhoneFusion.K=[.5,5];
 /* ---------- Virtual engine: road load, automatic gearbox, revs ---------- */
 const VEHICLES={board:{m:95,cda:.55,crr:.015},bike:{m:115,cda:.6,crr:.008}};
 class Drivetrain{
@@ -339,6 +376,11 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
+const VERSION=11;$('verN').textContent='Version '+VERSION;
+// is a newer file on the server than the copy this browser is showing?
+async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
+ if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{location.href=u+'?v='+n;};}}catch(e){}}
+if(location.protocol.startsWith('http')){checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});}
 const DEF={engine:'v8',vehicle:'board',vmax:50,sens:5,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null,pdir:null,ride:null,smooth:5};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('rideEngine')||'{}')};}catch(e){}
 if(!ENGINES[S.engine])S.engine='v8';
@@ -379,18 +421,21 @@ const setKey=()=>JSON.stringify({source:ph?'iphone':'racebox',engine:S.engine,ve
 function logRow(p,f=fusion){if(!recOn)return;const ms=Math.round(performance.now()-recT),k=setKey();if(k!==recKey){recKey=k;log.push('# set,'+ms+','+k);}
  log.push(['d',ms,p.t,p.ft,p.fix?1:0,p.sats,p.speed,p.sAcc??'',+p.hAcc.toFixed(3),+p.alt.toFixed(3),+p.vAcc.toFixed(3),p.head.toFixed(1),...p.g,...p.w,f.v.toFixed(3),f.a.toFixed(3),showV.toFixed(3),Math.round(st.rpm),st.thr.toFixed(3),st.load.toFixed(3),st.gear,parser.bad].join(','));
  if(ms>1800000)recStop('Stopped at the 30 minute limit. ');}
-const logText=()=>'# Ride Engine recording, app version 8\n'+COLS+'\n'+log.join('\n')+'\n';
-function recUI(){$('rec').disabled=!live&&!ph&&!recOn;$('rec').textContent=recOn?'Stop recording':'Start recording';$('rec').classList.toggle('primary',recOn);$('rec').classList.toggle('on',recOn);$('mark').disabled=!recOn;const h=!recOn&&log.length>0;$('exp').disabled=$('copy').disabled=!h;}
-function recStop(t){recOn=false;recUI();$('recS').textContent=(t||'')+'Recorded '+Math.round((performance.now()-recT)/1000)+' seconds. Export it before closing this page.';}
-$('rec').onclick=()=>{if(recOn){recStop();return;}if(log.length&&!shared&&!confirm('Replace the recording you have not exported?'))return;log=[];recKey='';shared=false;recT=performance.now();recOn=true;recUI();};
+function cmpText(){const h=bg;if(h.err)return h.err;if(!h.pk.ft)return 'Waiting for iPhone GPS.';if(!h.lastAcc)return 'iPhone motion is blocked, so only its GPS is being logged.';return 'RaceBox '+(fusion.v*3.6).toFixed(1)+', iPhone '+(h.f.v*3.6).toFixed(1)+' km/h.';}
+const logText=()=>'# Ride Engine recording, app version '+VERSION+'\n'+COLS+'\n'+log.join('\n')+'\n';
+function recUI(){$('bar').hidden=!recOn;document.body.classList.toggle('recording',recOn);$('rec').disabled=!live&&!ph&&!recOn;$('cmp').disabled=!live||recOn;$('phone').disabled=recOn&&!!bg;$('rec').textContent=recOn?'Stop recording':'Start recording';$('rec').classList.toggle('primary',recOn);$('rec').classList.toggle('on',recOn);$('mark').disabled=!recOn;const h=!recOn&&log.length>0;$('exp').disabled=$('copy').disabled=!h;}
+function recStop(t){recOn=false;bgOff();recUI();$('recS').textContent=(t||'')+'Recorded '+Math.round((performance.now()-recT)/1000)+' seconds. Export it before closing this page.';}
+$('rec').onclick=()=>{if(recOn){recStop();return;}if(log.length&&!shared&&!confirm('Replace the recording you have not exported?'))return;bgOff();startRec();};
+function startRec(){log=[];recKey='';shared=false;recT=performance.now();recOn=true;recUI();scrollTo({top:0});}
 $('mark').onclick=()=>{log.push('m,'+Math.round(performance.now()-recT));$('mark').textContent='Marked';setTimeout(()=>$('mark').textContent='Mark a bad moment',900);};
+$('barStop').onclick=()=>recStop();$('barMark').onclick=()=>{$('mark').click();$('barMark').textContent='Marked';setTimeout(()=>$('barMark').textContent='Mark a bad moment',900);};
 function download(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();$('recS').textContent='Export started. If no file appears, use Copy as text.';}
 $('exp').onclick=async()=>{const f=new File([logText()],'ride-engine-recording.csv',{type:'text/csv'});
  let can=false;try{can=navigator.canShare&&navigator.canShare({files:[f]});}catch(e){}
  if(!can){download(f);shared=true;return;}
  try{await navigator.share({files:[f]});shared=true;$('recS').textContent='Recording exported.';}catch(e){if(e.name!=='AbortError')download(f);}};
 $('copy').onclick=async()=>{const t=logText();try{await navigator.clipboard.writeText(t);}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok){$('recS').textContent='This browser blocked copying. Try Export file.';return;}}shared=true;$('recS').textContent='Copied. Paste it into the chat.';};
-setInterval(()=>{recUI();if(recOn)$('recS').textContent='Recording, '+Math.round((performance.now()-recT)/1000)+' seconds'+(live||ph?'.':'. Waiting for sensors.');else if((live||ph)&&!log.length)$('recS').textContent='Ready to record.';},500);
+setInterval(()=>{recUI();if(recOn)$('barS').textContent=$('recS').textContent='Recording, '+Math.round((performance.now()-recT)/1000)+' seconds'+(live||ph?'.':'. Waiting for sensors.')+(bg?' '+cmpText():'');else if((live||ph)&&!log.length)$('recS').textContent='Ready to record.';},500);
 let trace=[],dev,want=false,live=false,last=0,times=[],fusion=new Fusion(S.dir),pk;
 const parser=new RaceBoxParser(p=>{pk=p;last=performance.now();times.push(last);while(times[0]<last-2000)times.shift();
  fusion.packet(p);logRow(p);if(fusion.dir)S.dir=fusion.dir;});
@@ -424,25 +469,41 @@ $('connect').onclick=async()=>{
 $('relearn').onclick=()=>{S.dir=S.pdir=null;fusion.reset();if(ph){ph.f.dir=null;ph.f.reset();}save();say('Mounting direction cleared. Accelerate and brake a few times to relearn it.');};
 
 /* iPhone sensors */
-let ph=null;
-function phoneOff(){if(!ph)return;const h=ph;ph=null;if(h.watch!=null)navigator.geolocation.clearWatch(h.watch);removeEventListener('devicemotion',h.onM);$('phone').textContent='Use iPhone sensors';}
-async function phoneOn(){
- if(!navigator.geolocation){say('This browser cannot read GPS.','bad');return;}
- let mot='';try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)mot=await DeviceMotionEvent.requestPermission();}catch(e){mot='denied';}
- if(want){want=false;try{dev.gatt.disconnect();}catch(e){}off();}stopAuto();
+let ph=null,bg=null; // ph drives the sound; bg only listens, for comparison recordings
+async function askMotion(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)return await DeviceMotionEvent.requestPermission();}catch(e){return 'denied';}return '';}
+function openPhone(mot,onGps){
  const h={f:new PhoneFusion(S.pdir),acc:[0,0,0],n:0,mt:[],ft:[],last:performance.now()/1000,lastAcc:0,mot,err:'',pk:{t:0,ft:0,fix:false,sats:null,speed:0,sAcc:null,hAcc:9999,alt:0,vAcc:99,head:0,lat:0,lon:0,g:[0,0,0],w:[0,0,0]}};
  h.onM=e=>{const g=e.accelerationIncludingGravity,w=e.rotationRate;if(!g||g.x==null)return;h.acc[0]+=g.x;h.acc[1]+=g.y;h.acc[2]+=g.z;h.n++;h.lastAcc=performance.now();h.mt.push(h.lastAcc);if(w&&w.alpha!=null)h.pk.w=[w.alpha,w.beta,w.gamma].map(x=>+x.toFixed(1));};
  addEventListener('devicemotion',h.onM);
  h.watch=navigator.geolocation.watchPosition(p=>{const c=p.coords,now=performance.now()/1000,lag=Math.max(0,Math.min(2,(Date.now()-p.timestamp)/1000)),sp=c.speed!=null&&c.speed>=0?c.speed:null;
-   h.err='';h.ft.push(now*1000);h.f.gps(sp,c.accuracy,now-lag,now);Object.assign(h.pk,{t:Math.round((now-lag)*1000),ft:3,fix:h.f.good,speed:sp==null?0:+sp.toFixed(3),noSpeed:sp==null,hAcc:c.accuracy,alt:c.altitude||0,vAcc:c.altitudeAccuracy||99,head:c.heading>=0?c.heading||0:0,lat:c.latitude,lon:c.longitude});},
+   h.err='';h.ft.push(now*1000);h.f.gps(sp,c.accuracy,now-lag,now);Object.assign(h.pk,{t:Math.round((now-lag)*1000),ft:3,fix:h.f.good,speed:sp==null?0:+sp.toFixed(3),noSpeed:sp==null,hAcc:c.accuracy,alt:c.altitude||0,vAcc:c.altitudeAccuracy||99,head:c.heading>=0?c.heading||0:0,lat:c.latitude,lon:c.longitude});if(onGps)onGps(p,sp);},
   e=>{h.err=e.code===1?'Location is blocked. In iPhone Settings, open Privacy & Security, then Location Services, and allow it for this browser.':'Waiting for iPhone GPS. Go outside with a clear view of the sky.';},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
- ph=h;$('test').hidden=true;$('gps').hidden=false;trace=[];$('phone').textContent='Stop iPhone sensors';$('dName').textContent='iPhone';$('dBat').textContent='–';say('Starting iPhone sensors. Allow location and motion if asked.');}
+ return h;}
+function closePhone(h){if(h.watch!=null)navigator.geolocation.clearWatch(h.watch);removeEventListener('devicemotion',h.onM);}
+function phoneOff(){if(!ph)return;closePhone(ph);ph=null;$('phone').textContent='Use iPhone sensors';}
+async function phoneOn(){
+ if(!navigator.geolocation){say('This browser cannot read GPS.','bad');return;}
+ const mot=await askMotion();
+ if(want){want=false;try{dev.gatt.disconnect();}catch(e){}off();}stopAuto();
+ ph=openPhone(mot);$('test').hidden=true;$('gps').hidden=false;trace=[];$('phone').textContent='Stop iPhone sensors';$('dName').textContent='iPhone';$('dBat').textContent='–';say('Starting iPhone sensors. Allow location and motion if asked.');}
 $('phone').onclick=()=>{if(ph){phoneOff();off();}else phoneOn();};
-function phoneStep(){const h=ph,now=performance.now()/1000,dt=Math.min(.2,now-h.last);if(dt<.035)return;h.last=now;let a=null;if(h.n){a=h.acc.map(x=>x/h.n);h.acc=[0,0,0];h.n=0;h.pk.g=a.map(x=>+(x/9.80665).toFixed(3));}
- h.f.low=S.vmax<=20;h.f.smooth=S.smooth;h.f.step(a,dt,now);if(h.f.dir)S.pdir=h.f.dir;logRow(h.pk,h.f);}
+function readPhone(h){const now=performance.now()/1000,dt=Math.min(.2,now-h.last);if(dt<.035)return false;h.last=now;let a=null;if(h.n){a=h.acc.map(x=>x/h.n);h.acc=[0,0,0];h.n=0;h.pk.g=a.map(x=>+(x/9.80665).toFixed(3));}
+ h.f.low=S.vmax<=20;h.f.smooth=S.smooth;h.f.step(a,dt,now);if(!a)h.pk.g=[0,0,0];if(h.f.dir)S.pdir=h.f.dir;return a?1:2;}
+function phoneStep(){if(readPhone(ph))logRow(ph.pk,ph.f);}
+/* comparison recording: RaceBox drives the sound and gives the true speed, the iPhone is only written down */
+const ms=()=>Math.round(performance.now()-recT);
+function bgStep(){const k=readPhone(bg);if(!k||!recOn)return;const f=bg.f;
+ log.push('i,'+ms()+','+(k===1?bg.pk.g.join()+','+bg.pk.w.join():',,,,,')+','+f.v.toFixed(3)+','+f.a.toFixed(2)+','+(f.f||0).toFixed(2)+','+(f.E||0).toFixed(2)+','+f.lag.toFixed(1));}
+function bgOff(){if(bg){closePhone(bg);bg=null;}}
+$('cmp').onclick=async()=>{
+ if(!live||recOn)return;if(!navigator.geolocation){$('recS').textContent='This browser cannot read iPhone GPS.';return;}
+ if(log.length&&!shared&&!confirm('Replace the recording you have not exported?'))return;
+ const mot=await askMotion();if(!live){$('recS').textContent='The RaceBox disconnected. Connect it and try again.';return;}
+ bgOff();startRec();log.push('# compare,'+Date.now()+','+mot);log.push('# i: ms,gx,gy,gz,wx,wy,wz,est_v,est_a,step_rate,strength,gps_delay');log.push('# g: ms,gps_ms,speed_mps,pos_err,alt,heading');
+ bg=openPhone(mot,(p,sp)=>{if(recOn)log.push(['g',ms(),((p.timestamp-315964800000+18000)%604800000).toFixed(0),sp==null?'':sp.toFixed(3),(+p.coords.accuracy).toFixed(1),(p.coords.altitude||0).toFixed(1),p.coords.heading>=0&&p.coords.heading!=null?p.coords.heading.toFixed(0):''].join());});};
 setInterval(()=>{if(!ph)return;const h=ph,t=performance.now();while(h.mt[0]<t-2000)h.mt.shift();while(h.ft[0]<t-6000)h.ft.shift();const m=h.mt.length/2;
  $('dFix').textContent=h.pk.ft?(h.f.good?'Locked':'Weak'):'Searching';$('dHz').textContent=(h.ft.length/6).toFixed(1)+' GPS, '+m.toFixed(0)+' motion per second';$('dBad').textContent='–';
- $('dImu').textContent=!m?'Not available':h.f.low?'Detecting starts and stops':h.f.dir?'Active':'Learning direction';
+ $('dImu').textContent=!m?'Not available':h.f.low?'Following your steps':h.f.dir?'Active':'Learning direction';
  if(h.err)say(h.err,'bad');else if(!h.pk.ft)say('Waiting for iPhone GPS. Go outside with a clear view of the sky.');else if(!h.f.good)say('iPhone GPS is weak, so the engine stays at idle. Go outside with a clear view of the sky.','bad');
  else if(!m)say('iPhone GPS live, but motion is blocked, so the response will be slow. Close this page, reopen it and allow motion.','bad');else say('iPhone sensors live.','good');save();},500);
 
@@ -464,7 +525,7 @@ function testStep(dt,o){if(auto!==null){auto+=dt;let t=auto,i=0;while(i<DEMO.len
 let prev=performance.now(),st={rpm:0,thr:0,load:0,gear:'N',over:0},showV=0,glide=0,ga=0;
 function tick(){fusion.low=S.vmax<=20;fusion.smooth=S.smooth;const now=performance.now(),dt=Math.min(.1,(now-prev)/1000);prev=now;if(dt<=0)return;const o=opts();let v,a,sl;
  if(ph){phoneStep();const f=ph.f;v=f.v;a=f.a;sl=0;}
- else if(want||live){const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
+ else if(want||live){if(bg)bgStep();const age=(now-last)/1000;v=fusion.v;a=fusion.a;sl=fusion.slope;if(age>1){fusion.v*=Math.exp(-dt/.6);fusion.a=0;a=0;}else v=Math.max(0,v+a*Math.min(age,.12));}
  else[v,a,sl]=testStep(dt,o);
  // glide between packets instead of stepping 25 times a second
  glide=Math.max(0,glide+a*dt);glide+=(v-glide)*(1-Math.exp(-dt/(live||ph?.03+.01*S.smooth:.01)));if(v===0&&glide<.05)glide=0;v=glide;ga+=(a-ga)*(1-Math.exp(-dt/.03));a=ga;
