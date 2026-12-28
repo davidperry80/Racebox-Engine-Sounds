@@ -173,13 +173,15 @@ const ENGINES={
  motor:{name:'Electric motor',kind:'ev',idle:0,red:10000,gears:1,pole:4,slot:12,gear:[17,9.1],pwm:8000,ir:.5,size:.35,inertia:.03,mix:[1,1]},
  electric:{name:'Electric supercar',kind:'ev',idle:0,red:16000,gears:1,pole:3,slot:18,gear:[23,8.3],pwm:10000,ir:.25,size:1,inertia:.04,mix:[1,1]},
  edirt:{name:'Electric dirt bike',kind:'ev',idle:0,red:9000,gears:1,pole:5,slot:12,gear:[13,3.4],pwm:7000,ir:.6,size:.5,chain:1,inertia:.035,mix:[1,1]},
- retro:{name:'Retro flying car',kind:'retro',idle:0,red:6000,gears:1,f0:210,f1:620,r0:8,r1:21,air:.06,inertia:.06,mix:[1,1]}
+ retro:{name:'Retro flying car',kind:'retro',idle:0,red:6000,gears:1,f0:210,f1:620,r0:8,r1:21,air:.06,inertia:.06,mix:[1,1]},
+ future:{name:'Future Flying Car',kind:'future',idle:0,red:6000,gears:1,inertia:.075,mix:[1,1]}
 };
 // names of the two halves of each sound
-const PARTS=k=>k==='ice'?['Engine and intake','Exhaust']:k==='ev'?['Motor','Gears and tyres']:['Rotor','Air'];
+const PARTS=k=>k==='ice'?['Engine and intake','Exhaust']:k==='ev'?['Motor','Gears and tyres']:k==='future'?['Chirps','Hum']:['Rotor','Air'];
 
 // modifiers change the machine, and the sound follows. size: cylinder size. lump: how uneven it runs. ex: exhaust 0 quiet to 3 straight through
 const EXH=['Quiet','Road','Sport','Straight pipe'];
+const FUT_HUM=[[1,0.0072,0.98],[2,0.0461,1.81],[3,0.0639,-1.91],[4,0.0469,2.33],[5,0.0294,0.93],[6,0.0549,-0.73],[7,0.1463,1.62],[8,0.0051,0.2],[12,0.0062,2.11],[13,0.0088,0.67],[14,0.0347,-1.61],[16,0.0063,-0.61],[19,0.0042,2.37],[20,0.0042,3.09],[21,0.0182,1.61],[22,0.0042,-1.25],[27,0.0032,-0.34],[28,0.0072,-1.46],[29,0.0067,2.26],[30,0.0049,1.04]],FUT_OVR=[1,.5,.21,.2,.2];
 const modify=(s,m)=>{if(s.kind!=='ice')return s;const k=m.size||1,L=Math.pow(k,.4),q=m.ex??2,x=s.ex.slice(),n=s.in.slice();for(const i of[0,1,2,3,4,7])x[i]*=L;for(const i of[0,1,3,4,5])n[i]*=L;n[2]*=k;
  x[5]=1+(x[5]-1)*[1.5,1,.55,.12][q];x[6]=Math.min(.45,x[6]*[1.5,1,.55,.1][q]);return{...s,vd:s.vd*k,ex:x,in:n,ccv:s.ccv*Math.pow(2,m.lump||0),shake:s.shake*Math.pow(1.6,m.lump||0)*Math.sqrt(k),odd:Math.pow(2,m.lump||0)};};
 
@@ -312,6 +314,20 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
   z[1]+=(nz2-z[1])*(.03+.12*rf);z[2]+=(z[1]-z[2])*.012;z[3]+=(nz-z[3])*.5;b+=(z[1]-z[2])*(2.6*rf+c.rough*1.2)*s.size**.3+(nz2-z[3])*.05*rf*rf; // tyres and wind
   if(s.chain){P[6]+=rev*s.gear[0]/sr;if(P[6]>=1){P[6]-=1;z[5]=.6+.4*this.rnd();}z[5]*=1-1/(sr*.0011);z[6]+=(nz*z[5]-z[6])*.55;const w=2*Math.PI*2600/sr,r=.93,y=2*r*Math.cos(w)*z[7]-r*r*z[8]+z[6];z[8]=z[7];z[7]=y;b+=y*.16*Math.min(1,rf*6)*(.4+.6*th);}
   this.oa=a*.42;this.om=0;this.ob=b*.42;}
+ fut(){ // cartoon flying car: a chord of hums and a stream of swooping arches, all sped up and slowed down together like one tape
+  const sr=this.sr,c=this.c,P=this.ph,z=this.z,TP=6.2831853,rf=Math.min(1.05,c.rpm/this.s.red),nz=this.rnd();
+  const want=this.tg.cut?0:.4+.6*Math.pow(Math.min(1,rf/.7),.9)+.12*Math.max(0,(rf-.7)/.3)+.03*c.thr;z[0]+=(want-z[0])/(sr*(want<z[0]?.22:.16));z[1]+=(this.rnd()-z[1])*1e-4;
+  const R=z[0]*(1+z[1]*.35),H=FUT_HUM,top=4700;
+  // the hum: exact multiples of 74.4 Hz, with one tone slightly off pitch beating slowly against them
+  P[0]=(P[0]+74.37*R/sr)%1;P[1]=(P[1]+144.6*R/sr)%1;let b=.1119*Math.sin(TP*P[1]);for(let i=0;i<H.length;i++){const h=H[i],f=h[0]*74.37*R;if(f<top)b+=h[1]*Math.cos(TP*h[0]*P[0]+h[2]);}
+  // the arches: about 25 a second at full tape speed, every other one a little higher
+  z[10]+=25.1*R*(1+.10*z[12])/sr;if(z[10]>=1){z[10]-=1;z[11]=1-z[11];z[12]=this.rnd();z[13]=(z[11]?3235:3055)*(1+.014*this.rnd());z[14]=.80+.07*this.rnd();}
+  if(!z[13]){z[13]=3055;z[14]=.8;}
+  const p=z[10],q=p/z[14];let a=0;const e=p<z[14]?Math.min(1,p*18)*Math.min(1,(1-q)*3.2):0,sh=q<.3?1-.06*(1-q/.3)*(1-q/.3):1-.27*Math.pow(Math.min(1,(q-.3)/.7),3.1),f=z[13]*sh*R;P[2]=(P[2]+f/sr)%1;z[15]+=(e-z[15])*Math.min(1,900/sr);
+  const w=FUT_OVR;for(let k=0;k<5;k++)if(f*(k+1)<top)a+=w[k]*Math.sin(TP*(k+1)*P[2])*Math.min(1,(top-f*(k+1))/250);a*=.148*z[15];
+  // faint hiss of the recording, cut off above 4.7 kHz as in an old broadcast
+  z[16]+=(nz-z[16])*.35;z[17]+=(z[16]-z[17])*.06;b+=(z[16]-z[17])*.034*Math.min(1,R*2);
+  this.oa=a;this.om=0;this.ob=b;}
  ret(){const s=this.s,sr=this.sr,c=this.c,P=this.ph,TP=6.2831853,rf=Math.min(1.05,c.rpm/s.red),nz=this.rnd();P[0]+=(s.r0+s.r1*rf)/sr;if(P[0]>1){P[0]-=1;this.wob=.94+.12*Math.abs(this.rnd());}
   const f=(s.f0+s.f1*rf)*(this.wob||1)*(.8+.75*P[0]);P[1]=(P[1]+TP*f/sr)%TP;P[2]=(P[2]+TP*f*1.503/sr)%TP;P[3]=(P[3]+TP*(s.f0*.5+s.f1*.3*rf)/sr)%TP;const e=Math.pow(Math.sin(Math.PI*P[0]),.6);this.z[0]+=(nz-this.z[0])*.2;
   const g=.4+.25*rf+.35*c.thr;this.oa=(Math.sin(P[1]+.6*Math.sin(P[2]))*e*.62)*g*.6;this.om=0;this.ob=(Math.sin(P[3])*.22+this.z[0]*(.1+.5*rf)*(.4+.6*e))*g;}
@@ -324,13 +340,13 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
    else if(this.fade<1)this.fade=Math.min(1,this.fade+kf*.4);
    if(c.on<1e-4&&!t.on&&!this.ping){c.rpm=this.r1=t.rpm;out[j]=0;if(ox)ox[j]=0;continue;} // engine off: do no work
    this.r1+=(t.rpm-this.r1)*kr;c.rpm+=(this.r1-c.rpm)*kr;this.h1+=(t.thr-this.h1)*kh;c.thr+=(this.h1-c.thr)*kh;c.on+=(t.on-c.on)*ks*.3;c.spool+=(t.spool-c.spool)*ks*.5;c.boost+=(t.boost-c.boost)*ks*.5;c.bov+=(t.bov-c.bov)*(t.bov>c.bov?ks:ks*.4);c.vol+=(t.vol-c.vol)*ks;c.a+=(t.a-c.a)*ks;c.b+=(t.b-c.b)*ks;c.egt+=(t.egt-c.egt)*ks*.2;c.rough+=(t.rough-c.rough)*ks;c.baro+=(t.baro-c.baro)*ks;
-   const s=this.s,rf=Math.min(1.05,c.rpm/s.red);if(s.kind==='ice')this.ice();else if(s.kind==='ev')this.ev();else this.ret();
+   const s=this.s,rf=Math.min(1.05,c.rpm/s.red);if(s.kind==='ice')this.ice();else if(s.kind==='ev')this.ev();else if(s.kind==='future')this.fut();else this.ret();
    // two microphones: one at the engine, one at the tailpipe
    const m0=s.mix[0],m1=s.mix[1];let a=this.oa*m0+this.om*(s.mech||0)*.5,b=this.ob*m1;const tb=s.turbo?this.tb:0;
    f[0]+=(a-f[0])*.002;f[1]+=(b-f[1])*.002;a-=f[0];b-=f[1];if(s.kind==='ice'){f[4]+=(b-f[4])*Math.min(.5,1600/sr);b=b*.5+f[4]*2.6;}f[2]+=(a-f[2])*.55;f[3]+=(b-f[3])*.62;this.gu=(this.gu||0)+(this.rnd()-(this.gu||0))*9e-5;const gu=1+this.gu*6;a=f[2]*c.a*gu;b=f[3]*c.b*gu;
    // recording level: quiet idle is lifted and full throttle held back, as a real camera or microphone does, but the hits stay
-   const ice=s.kind==='ice',lv=(x,l)=>{const y=x<0?-x:x;return l+(y-l)*(y>l?1/(sr*.03):1/(sr*.35));},gain=l=>(ice?.085+.075*c.thr+.04*rf:.13)/Math.pow(l+.0015,ice?.8:.35)*(ice?1.504:4.8);
-   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=.5+.5/(1+Math.min(c.a,c.b));a=a*gain(this.lev)*both+tb*c.a*.62;b=b*gain(this.lv2)*both+tb*c.b*.2;
+   const ice=s.kind==='ice',lv=(x,l)=>{const y=x<0?-x:x;return l+(y-l)*(y>l?1/(sr*.03):1/(sr*.35));},gain=l=>s.kind==='future'?.95:(ice?.085+.075*c.thr+.04*rf:.13)/Math.pow(l+.0015,ice?.8:.35)*(ice?1.504:4.8);
+   this.lev=lv(a,this.lev);this.lv2=lv(b,this.lv2);const both=s.kind==='future'?1:.5+.5/(1+Math.min(c.a,c.b));a=a*gain(this.lev)*both+tb*c.a*.62;b=b*gain(this.lv2)*both+tb*c.b*.2;
    if(this.ping>0){this.pp+=TP*1800/sr;a=a*.1+Math.sin(this.pp)*this.ping*this.ping*.9;b*=.1;this.ping-=1/(sr*.03);c.pv=1;}else c.pv=0;
    if(!(a-a===0&&b-b===0)){a=b=0;this.lev=this.lv2=.1;this.gu=0;for(const k in c)if(!(c[k]-c[k]===0))c[k]=0;this.set(this.id);} // never let one bad sample silence the ride
    const g=c.vol*c.vol*2.4*this.fade*(c.pv?1:c.on);if(ox){const q=x=>x>1.2?1.2+Math.tanh((x-1.2)*.7):x<-1.2?-1.2+Math.tanh((x+1.2)*.7):x;out[j]=q(a*g);ox[j]=q(b*g);}else{const y=(a+b)*g,p=y<0?-y:y;out[j]=p<.6?y:(y<0?-1:1)*(.6+.39*Math.tanh((p-.6)/.39));}
@@ -625,7 +641,7 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=24;$('verN').textContent='Version '+VERSION;
+const VERSION=26;$('verN').textContent='Version '+VERSION;
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
@@ -656,7 +672,7 @@ async function makeAudio(){
  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
  ctx=new AC({latencyHint:'interactive'});ctx.resume();
  try{
-  const src='const ENGINES='+JSON.stringify(ENGINES)+';\nconst modify='+modify.toString()+';\n'+EngineDSP.toString()+`
+  const src='const ENGINES='+JSON.stringify(ENGINES)+';\nconst FUT_HUM='+JSON.stringify(FUT_HUM)+',FUT_OVR='+JSON.stringify(FUT_OVR)+';\nconst modify='+modify.toString()+';\n'+EngineDSP.toString()+`
 class P extends AudioWorkletProcessor{constructor(){super();this.d=new EngineDSP(sampleRate,ENGINES);this.port.onmessage=e=>this.d.msg(e.data);}
 process(i,o){const c=o[0];this.d.render(c[0],c[0].length,c[1]);return true;}}registerProcessor('engine',P);`;
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));await ctx.audioWorklet.addModule(url);
@@ -896,7 +912,7 @@ setInterval(()=>{if(!want&&!live)return;const age=performance.now()-last;$('dBad
  if(live){if(lostT>1)say(lostMsg(),'bad');else if(age>1500||!fusion.good)say('The engine stays at idle until there is a GPS speed.');else if(pk.bat===0)say('RaceBox battery is flat. Disconnect and charge it.','bad');else if(hz<22&&times.length>20)say('Connected, but data is arriving at '+hz.toFixed(0)+' per second instead of 25. If recording is on in the RaceBox app, turn it off.');else say('');}save();},500);
 
 /* settings */
-for(const[t,k]of[['Petrol','ice'],['Electric','ev'],['Fantasy','retro']]){const g=document.createElement('optgroup');g.label=t;for(const[id,e]of Object.entries(ENGINES))if(e.kind===k)g.append(new Option(e.name,id));$('engine').append(g);}
+for(const[t,k]of[['Petrol','ice'],['Electric','ev'],['Fantasy','retro']]){const g=document.createElement('optgroup');g.label=t;for(const[id,e]of Object.entries(ENGINES))if(e.kind===k||k==='retro'&&e.kind==='future')g.append(new Option(e.name,id));$('engine').append(g);}
 EXH.forEach((t,i)=>$('exh').append(new Option(t,i)));$('exh').onchange=()=>{S.exh=+$('exh').value;save();ui();};$('modR').onclick=()=>{S.exh=2;S.size=100;S.lump=0;S.turbo=100;S.pop=4;save();ui();};
 $('engine').onchange=()=>{S.engine=$('engine').value;save();ui();};
 for(const b of $('part').children)b.onclick=()=>{S.part=+b.dataset.p;save();ui();};
