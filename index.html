@@ -11,7 +11,7 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:520px;margin:0 auto;padding:12px 16px 40px}
-#ver{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;font-size:16px}#ver b{font-size:20px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
+#ver{display:flex;gap:12px;align-items:center;margin:0 0 8px;font-size:16px}#ver b{font-size:20px;margin-left:auto}#ver button{min-height:44px;padding:4px 12px;font-size:15px}#upd{width:100%;margin-bottom:10px}#upd[hidden]{display:none}
 #dial{display:block;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/.8}
 button,select,input{font:inherit;color:inherit}
 button{border:1.5px solid var(--ink);background:transparent;border-radius:8px;min-height:48px;padding:8px 14px;font-weight:600;cursor:pointer}
@@ -48,7 +48,7 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
 </style>
 </head>
 <body><main>
-<header id="ver"><span>Ride Engine</span><b id="verN"></b></header>
+<header id="ver"><span>Ride Engine</span><b id="verN"></b><button id="reload">Refresh</button></header>
 <button id="upd" class="primary" hidden></button>
 <canvas id="dial" role="img" aria-label="Rev counter, gear and speed"></canvas>
 <button id="start" class="primary" style="width:100%;margin-bottom:10px">Start engine</button>
@@ -376,10 +376,10 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=11;$('verN').textContent='Version '+VERSION;
+const VERSION=12;$('verN').textContent='Version '+VERSION;
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
- if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{location.href=u+'?v='+n;};}}catch(e){}}
+ if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
 if(location.protocol.startsWith('http')){checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});}
 const DEF={engine:'v8',vehicle:'board',vmax:50,sens:5,hold:6,hills:true,vol:50,pop:4,lead:0,gears:{},dir:null,pdir:null,ride:null,smooth:5};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('rideEngine')||'{}')};}catch(e){}
@@ -436,6 +436,9 @@ $('exp').onclick=async()=>{const f=new File([logText()],'ride-engine-recording.c
  try{await navigator.share({files:[f]});shared=true;$('recS').textContent='Recording exported.';}catch(e){if(e.name!=='AbortError')download(f);}};
 $('copy').onclick=async()=>{const t=logText();try{await navigator.clipboard.writeText(t);}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok){$('recS').textContent='This browser blocked copying. Try Export file.';return;}}shared=true;$('recS').textContent='Copied. Paste it into the chat.';};
 setInterval(()=>{recUI();if(recOn)$('barS').textContent=$('recS').textContent='Recording, '+Math.round((performance.now()-recT)/1000)+' seconds'+(live||ph?'.':'. Waiting for sensors.')+(bg?' '+cmpText():'');else if((live||ph)&&!log.length)$('recS').textContent='Ready to record.';},500);
+// always fetch a fresh copy, and never lose a recording without asking
+const keepLog=()=>(recOn||(log.length>0&&!shared))&&!confirm('You have a recording that has not been exported. Refresh and lose it?');
+$('reload').onclick=()=>{if(!keepLog())location.replace(location.pathname+'?r='+Date.now());};
 let trace=[],dev,want=false,live=false,last=0,times=[],fusion=new Fusion(S.dir),pk;
 const parser=new RaceBoxParser(p=>{pk=p;last=performance.now();times.push(last);while(times[0]<last-2000)times.shift();
  fusion.packet(p);logRow(p);if(fusion.dir)S.dir=fusion.dir;});
