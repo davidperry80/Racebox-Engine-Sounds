@@ -79,6 +79,15 @@ p.n{font-size:14px;color:var(--dim);margin:10px 0 0}
  <dl><dt>GPS lock</dt><dd id="gFix">–</dd><dt>Position error</dt><dd id="gH">–</dd><dt>Acceleration</dt><dd id="gA">–</dd><dt>Heading</dt><dd id="gHd">–</dd><dt>Altitude</dt><dd id="gAlt">–</dd><dt>Slope</dt><dd id="gSl">–</dd><dt>Position</dt><dd id="gPos">–</dd></dl></div>
 </details>
 
+<section><h2>Record ride</h2>
+ <button id="rbRec" style="width:100%" disabled>Record ride on RaceBox</button>
+ <p class="n" id="rbS" role="status">Connect a RaceBox Mini S to record a ride for the RaceBox app.</p>
+ <details class="more"><summary>About ride recording</summary><div>
+ <p class="n" style="margin-top:0">The ride is saved in the RaceBox itself. Afterwards, press Disconnect here, then open the RaceBox app and download it.</p>
+ <p class="n">It pauses if you stay below 5 km/h or lose GPS for 30 seconds, and carries on when you move again. If you disconnect without stopping, the RaceBox keeps recording.</p>
+ <p class="n">This app never erases anything. When the memory is full, download your rides and clear it in the RaceBox app.</p></div></details>
+</section>
+
 <section><h2>Test recording</h2>
  <div class="row"><button id="rec" disabled>Record</button><button id="cmp" disabled>Record both</button></div>
  <p class="n" id="recS" role="status">Connect the RaceBox or use the iPhone to record a test.</p>
@@ -330,13 +339,13 @@ this.hit*=1-dt*1500;const xh=this.hit*1.2+nz*this.hitn*.8*(.5+this.hit)+nz2*c.ro
 
 /* ---------- RaceBox packets ---------- */
 class RaceBoxParser{
- constructor(cb){this.cb=cb;this.q=[];this.bad=0;}
+ constructor(cb,other){this.cb=cb;this.other=other;this.q=[];this.bad=0;}
  push(bytes){for(const x of bytes)this.q.push(x);const q=this.q;
   for(;;){let i=0;while(i<q.length&&!(q[i]===0xB5&&(i+1>=q.length||q[i+1]===0x62)))i++;if(i)q.splice(0,i);
    if(q.length<8)return;const len=q[4]|q[5]<<8;if(len>504){q.splice(0,2);this.bad++;continue;}
    if(q.length<len+8)return;let a=0,b=0;for(let j=2;j<len+6;j++){a=a+q[j]&255;b=b+a&255;}
    if(a!==q[len+6]||b!==q[len+7]){q.splice(0,2);this.bad++;continue;}
-   const p=Uint8Array.from(q.splice(0,len+8));if(p[2]===0xFF&&p[3]===1&&len===80)this.cb(RaceBoxParser.decode(new DataView(p.buffer,6,80)));}}
+   const p=Uint8Array.from(q.splice(0,len+8));if(p[2]===0xFF&&p[3]===1&&len===80)this.cb(RaceBoxParser.decode(new DataView(p.buffer,6,80)));else if(p[2]===0xFF&&this.other)this.other(p[3],p.slice(6,6+len));}}
  static decode(d){const i=o=>d.getInt32(o,true),u=o=>d.getUint32(o,true),s=o=>d.getInt16(o,true),b=d.getUint8(67);
   const ft=d.getUint8(20);return{t:u(0),ft,fix:ft===3&&(d.getUint8(21)&1)===1,lon:i(24)/1e7,lat:i(28)/1e7,hAcc:u(40)/1000,head:i(52)/1e5,sats:d.getUint8(23),alt:i(36)/1000,vAcc:u(44)/1000,
    speed:i(48)/1000,sAcc:u(56)/1000,bat:b&127,charging:b>127,g:[s(68)/1000,s(70)/1000,s(72)/1000],w:[s(74)/100,s(76)/100,s(78)/100]};}
@@ -555,6 +564,12 @@ PhoneFusion.F=[3.56,1.5,.25,.35,2.41,2,.16,.44,3.69,.63];
 // gravity settling s, push gain, pull towards step speed s, GPS correction, gyro limit rad/s, offset removal s, smoothing s, ignored push m/s2, extra trust in pushes s, and how long it lasts s
 PhoneFusion.P=[.48,1.55,.4];     // speed from step rate and strength, fitted to a RaceBox recording
 
+/* ---------- Recording in the RaceBox's own memory ----------
+ These three messages are the only things this app ever sends to the RaceBox. There is deliberately nothing here that erases, unlocks or reconfigures it.
+ START is the worked example from RaceBox's protocol document (rev 9, page 15): 25 Hz, wait for GPS, pause below 5 km/h or without GPS for 30 s, power off after 5 idle minutes once disconnected. */
+const ubx=(id,payload)=>{const n=payload.length,p=new Uint8Array(n+8);p.set([0xB5,0x62,0xFF,id,n&255,n>>8]);p.set(payload,6);let a=0,b=0;for(let i=2;i<n+6;i++){a=a+p[i]&255;b=b+a&255;}p[n+6]=a;p[n+7]=b;return p;};
+const RB={STATUS:ubx(0x22,[]),START:ubx(0x25,[1,0,0x1F,0,0x6D,5,30,0,30,0,0x2C,1]),STOP:ubx(0x25,[0,0,0,0,0,0,0,0,0,0,0,0])};
+
 /* ---------- Virtual engine: road load, automatic gearbox, revs ---------- */
 const VEHICLES={board:{m:95,cda:.55,crr:.015},bike:{m:115,cda:.6,crr:.008}};
 class Drivetrain{
@@ -610,7 +625,7 @@ class Drivetrain{
 
 <script>
 const $=id=>document.getElementById(id);
-const VERSION=23;$('verN').textContent='Version '+VERSION;
+const VERSION=24;$('verN').textContent='Version '+VERSION;
 // is a newer file on the server than the copy this browser is showing?
 async function checkUpdate(){try{const u=location.origin+location.pathname,t=await(await fetch(u+'?check='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)||[])[1];
  if(n>VERSION){$('upd').hidden=false;$('upd').textContent='Version '+n+' is available. Tap to load it';$('upd').onclick=()=>{if(!keepLog())location.href=u+'?v='+n;};}}catch(e){}}
@@ -687,13 +702,37 @@ const keepLog=()=>(recOn||(log.length>0&&!shared))&&!confirm('You have a recordi
 $('reload').onclick=()=>{if(!keepLog())location.replace(location.pathname+'?r='+Date.now());};
 let trace=[],dev,want=false,live=false,last=0,times=[],fusion=new Fusion(S.dir),pk;
 const parser=new RaceBoxParser(p=>{pk=p;last=performance.now();times.push(last);while(times[0]<last-2000)times.shift();
- fusion.packet(p);logRow(p);if(fusion.dir)S.dir=fusion.dir;});
+ fusion.packet(p);logRow(p);if(fusion.dir)S.dir=fusion.dir;},(id,d)=>rbMsg(id,d));
 const onData=e=>{const v=e.target.value;parser.push(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));};
+/* recording in the RaceBox */
+const RXC='6e400002-b5a3-f393-e0a9-e50e24dcca9e';let rx=null,rb=null,rbBusy=false,rbNote='',rbWait=null; // rb: last status from the device, null when unknown
+function rbMsg(id,d){
+ if(id===0x22&&d.length>=12){const v=new DataView(d.buffer,d.byteOffset,d.length);rb={...rb,rec:d[0]!==0,paused:d[0]!==0&&!!(rb&&rb.paused),locked:(d[2]&1)===1&&(d[2]&2)===0,used:v.getUint32(4,true),size:v.getUint32(8,true),at:performance.now()};}
+ if(id===0x26&&d.length>=1&&rb){rb.rec=d[0]!==0;rb.paused=d[0]===2;}
+ const w=rbWait;if(w&&(id===0x22&&w.id===0x22||(id===2||id===3)&&d.length>=2&&d[0]===0xFF&&d[1]===w.id)){rbWait=null;clearTimeout(w.t);w.ok(id!==3);}
+ rbUI();}
+async function rbSend(msg){ // resolves true (accepted), false (refused) or null (no answer)
+ if(!rx||rbWait)return null;const a=new Promise(ok=>{rbWait={id:msg[3],ok,t:setTimeout(()=>{rbWait=null;ok(null);},4000)};});
+ try{const p=rx.properties||{};if(p.writeWithoutResponse&&rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(msg);else if(rx.writeValueWithResponse)await rx.writeValueWithResponse(msg);else await rx.writeValue(msg);}
+ catch(e){if(rbWait){clearTimeout(rbWait.t);const w=rbWait;rbWait=null;w.ok(null);}}
+ return a;}
+async function rbLink(u){rx=null;rb=null;rbWait=null;rbNote='';rbBusy=false;if(!/^RaceBox (Mini S|Micro)\b/.test(dev.name||'')){rbNote='This RaceBox has no memory of its own, so it cannot record a ride.';rbUI();return;}
+ try{rx=await u.getCharacteristic(RXC);if(await rbSend(RB.STATUS)===null)rbNote='The RaceBox did not report its recording status. You can still record with the RaceBox app.';}catch(e){rx=null;rbNote='This browser cannot send commands to the RaceBox. You can still record with the RaceBox app.';}rbUI();}
+const rbTime=m=>{m=Math.max(0,Math.round(m));return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
+function rbUI(){const b=$('rbRec'),ok=live&&rx&&rb&&!rb.locked,r=ok&&rb.rec;b.disabled=!ok||rbBusy;b.textContent=rbBusy?'Asking the RaceBox…':r?'Stop recording on RaceBox':'Record ride on RaceBox';b.classList.toggle('primary',!!r);b.classList.toggle('on',!!r);
+ let t;if(!live)t=rbKeep||(want?'Reconnecting to the RaceBox.':'Connect a RaceBox Mini S to record a ride for the RaceBox app.');else if(rbNote&&!r)t=rbNote;else if(!rb)t='Checking the RaceBox memory.';else if(rb.locked)t='The RaceBox memory is locked with a code. Start the recording in the RaceBox app instead.';
+ else{const used=rb.used+(r&&!rb.paused?(performance.now()-rb.at)/40:0),left=(rb.size-used)/1500,pc=Math.min(100,Math.round(used/Math.max(1,rb.size)*100));t=(r?(rb.paused?'Recording is paused until you move or GPS returns. ':'Recording on the RaceBox. '):rbDone)+'Memory '+pc+'% used, room for about '+rbTime(left)+'.';}
+ $('rbS').textContent=t;}
+let rbDone='',rbKeep='';
+$('rbRec').onclick=async()=>{if(rbBusy||!rb||!rx)return;const stop=rb.rec;rbBusy=true;rbNote='';rbUI();const a=await rbSend(stop?RB.STOP:RB.START);
+ if(a!==true)rbNote=a===false?(stop?'The RaceBox refused to stop. Stop the recording in the RaceBox app.':'The RaceBox refused to record. Its memory may be full: download your rides and clear it in the RaceBox app.'):'No answer from the RaceBox. Check the button here again in a moment.';
+ await new Promise(r=>setTimeout(r,300));const s=await rbSend(RB.STATUS);if(a===null&&s&&rb.rec!==stop)rbNote='';if(a===true)rbDone=stop?'Ride saved on the RaceBox. ':'';rbBusy=false;rbUI();};
+setInterval(rbUI,1000);
 async function link(){
  const s=await dev.gatt.connect(),u=await s.getPrimaryService(UART),c=await u.getCharacteristic(TX);
  parser.q.length=0;c.addEventListener('characteristicvaluechanged',onData);await c.startNotifications();
- live=true;last=performance.now();times=[];$('test').hidden=true;$('gps').hidden=false;trace=[];$('dName').textContent=dev.name||'RaceBox';$('connect').textContent='Disconnect';say('RaceBox connected. Waiting for data.','good');}
-async function dropped(){live=false;times=[];if(!want)return;
+ live=true;last=performance.now();times=[];$('test').hidden=true;$('gps').hidden=false;trace=[];$('dName').textContent=dev.name||'RaceBox';$('connect').textContent='Disconnect';say('RaceBox connected. Waiting for data.','good');rbKeep='';rbLink(u);}
+async function dropped(){rbKeep=rb&&rb.rec&&!want?'The RaceBox is still recording. Connect again to stop it, or stop it in the RaceBox app.':'';rx=null;live=false;times=[];if(!want)return;
  for(let i=0;want&&i<40;i++){say((had?lostMsg()+' ':'')+'Reconnecting to the RaceBox…','bad');try{await link();return;}catch(e){await new Promise(r=>setTimeout(r,1500));}}
  if(want){want=false;if(on)$('start').click();off();say('Could not reconnect. Press Connect RaceBox to try again.','bad');}}
 /* signal colour and countdown. "Good" is what the RaceBox reaches on a normal ride; the iPhone never gets that close, so it has its own mark */
