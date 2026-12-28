@@ -1,0 +1,17 @@
+name: Build iPhone app
+on:
+  push:
+    paths: [RideEngineApp.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          git clone -q --depth 1 https://github.com/$GITHUB_REPOSITORY repo
+          unzip -q repo/RideEngineApp.zip -d app
+          bash app/tools/build.sh
